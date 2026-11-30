@@ -13,7 +13,7 @@ const app = express();
 app.set('view engine', 'ejs');
 app.set('views', path.join(process.cwd(), 'views'));
 
-app.use('/__static', express.static(path.join(process.cwd(), 'public')));
+app.use('/__static', express.static(path.join(process.cwd(), 'public'), { maxAge: '1h' }));
 
 app.use('/__p', (req, res, next) => {
     if (isBlockedAdUrl(req.originalUrl.slice('/__p/'.length))) return res.status(204).end();
