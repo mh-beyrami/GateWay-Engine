@@ -498,9 +498,13 @@ export const proxyHandler = createProxyMiddleware({
             proxyReq.removeHeader('accept-encoding');
             vercelProxyHeaders.forEach(h => proxyReq.removeHeader(h));
             for (const name of Object.keys(req.headers)) {
-                if (name.startsWith('sec-ch-ua') || name.startsWith('sec-fetch-')) {
+                if (name.startsWith('sec-ch-ua') || name.startsWith('sec-fetch-') ||
+                    name.startsWith('x-vercel-') || name === 'x-invocation-id') {
                     proxyReq.removeHeader(name);
                 }
+            }
+            if (Buffer.byteLength(req.headers.cookie ?? '', 'utf8') > 4096) {
+                proxyReq.removeHeader('cookie');
             }
             
             // Recover the original referring page for cross-domain assets.

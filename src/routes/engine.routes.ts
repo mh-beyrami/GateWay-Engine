@@ -2,8 +2,14 @@ import { Router } from 'express';
 import { parseTargetUrl } from '../utils/url.parser.js';
 import { envConfig } from '../config/env.config.js';
 import { invalidAddress } from '../utils/gateway-error.js';
+import { clearCookies } from '../utils/clear-cookies.js';
 
 const router = Router();
+
+router.post('/clear-cookies', (req, res) => {
+    clearCookies(req, res);
+    res.status(204).end();
+});
 
 router.post('/set-target', (req, res) => {
     const target = req.body?.target;

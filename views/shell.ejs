@@ -320,8 +320,11 @@
             try { tab.view.contentWindow.history.forward(); } catch {}
         });
 
-        document.getElementById('reload-button').addEventListener('click', () => {
+        document.getElementById('reload-button').addEventListener('click', async () => {
             const tab = activeTab;
+            try {
+                await fetch('/__engine/clear-cookies', { method: 'POST', cache: 'no-store' });
+            } catch {}
             if (tab.issue || tab.load.status === 'error' || (tab.url && tab.load.phase)) {
                 navigateTo(tab.url, tab);
                 return;
