@@ -520,6 +520,13 @@ export const proxyHandler = createProxyMiddleware({
             const expressRes = res as Response;
             const status = proxyRes.statusCode ?? 200;
             const contentType = String(proxyRes.headers['content-type'] ?? '').toLowerCase();
+            if (status === 400 && isDocumentRequest(req)) {
+                const headerLengths = Object.fromEntries(Object.entries(req.headers).map(([name, value]) => [
+                    name,
+                    Buffer.byteLength(Array.isArray(value) ? value.join(', ') : value ?? '', 'utf8')
+                ]));
+                console.warn('[Gateway] Upstream HTTP 400', { method: req.method, headerLengths });
+            }
             // Keep upstream sign-in and verification pages usable.
             const interactiveError = proxyRes.headers['www-authenticate'] || proxyRes.headers['cf-mitigated'] === 'challenge' ||
                 (contentType.includes('text/html') && interactiveErrorStatuses.has(status));
