@@ -497,6 +497,11 @@ export const proxyHandler = createProxyMiddleware({
             // خنثی کردن سیستم تشخیص ربات داک‌داک‌گو
             proxyReq.removeHeader('accept-encoding');
             vercelProxyHeaders.forEach(h => proxyReq.removeHeader(h));
+            for (const name of Object.keys(req.headers)) {
+                if (name.startsWith('sec-ch-ua') || name.startsWith('sec-fetch-')) {
+                    proxyReq.removeHeader(name);
+                }
+            }
             
             // Recover the original referring page for cross-domain assets.
             // Media servers often require the website's origin, not their own.
