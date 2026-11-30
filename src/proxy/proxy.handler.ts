@@ -11,6 +11,10 @@ const redirectStatuses = new Set([301, 302, 303, 307, 308]);
 const interactiveErrorStatuses = new Set([401, 403, 429]);
 const documentResponseTimeout = 25_000;
 
+const rewriteSrcset = (value: string, rewrite: (url: string) => string): string =>
+    value.replace(/(^|,\s*)(data:[^\s]+|[^,\s]+)(\s+[^,]+)?/gi,
+        (_match, separator: string, url: string, descriptor: string = '') => separator + rewrite(url) + descriptor);
+
 const removedHeaders = [
     'content-security-policy',
     'content-security-policy-report-only',
@@ -123,6 +127,8 @@ const getInjectedScript = (currentUrl: string): string => `
         const resolved = resolveUrl(value);
         return resolved ? '/__p/' + resolved : value;
     }
+
+    const rewriteSrcset = ${rewriteSrcset.toString()};
 
     function navigate(value) {
         const resolved = resolveUrl(value);
@@ -245,30 +251,43 @@ const getInjectedScript = (currentUrl: string): string => `
 
     const nativeSetAttribute = Element.prototype.setAttribute;
     Element.prototype.setAttribute = function (name, value) {
-        const nextValue = ['src', 'href', 'action', 'poster'].includes(name.toLowerCase())
+        const nextValue = name.toLowerCase() === 'srcset' && typeof value === 'string'
+            ? rewriteSrcset(value, proxify)
+            : ['src', 'href', 'action', 'poster'].includes(name.toLowerCase())
             ? proxify(value)
             : value;
         return nativeSetAttribute.call(this, name, nextValue);
     };
 
+    for (const constructor of [HTMLImageElement, HTMLSourceElement]) {
+        const descriptor = Object.getOwnPropertyDescriptor(constructor.prototype, 'srcset');
+        if (!descriptor || !descriptor.set) continue;
+        Object.defineProperty(constructor.prototype, 'srcset', {
+            ...descriptor,
+            set: function (value) { descriptor.set.call(this, rewriteSrcset(String(value), proxify)); }
+        });
+    }
+
     // Markup created with innerHTML bypasses setAttribute and createElement.
     // Repair image sources added or changed by client-side rendering.
-    function rewriteDynamicImage(image) {
-        const value = image.getAttribute('src');
-        if (!value || isIgnored(value) || value.startsWith('/__p/')) return;
-        const rewritten = proxify(value);
-        if (rewritten && rewritten !== value) nativeSetAttribute.call(image, 'src', rewritten);
+    function rewriteDynamicMedia(element) {
+        for (const attribute of ['src', 'srcset', 'poster']) {
+            const value = element.getAttribute(attribute);
+            if (!value) continue;
+            const rewritten = attribute === 'srcset' ? rewriteSrcset(value, proxify) : proxify(value);
+            if (rewritten !== value) nativeSetAttribute.call(element, attribute, rewritten);
+        }
     }
     new MutationObserver(function (mutations) {
         for (const mutation of mutations) {
-            if (mutation.type === 'attributes') rewriteDynamicImage(mutation.target);
+            if (mutation.type === 'attributes') rewriteDynamicMedia(mutation.target);
             else mutation.addedNodes.forEach(function (node) {
                 if (node.nodeType !== Node.ELEMENT_NODE) return;
-                if (node.matches('img')) rewriteDynamicImage(node);
-                node.querySelectorAll('img[src]').forEach(rewriteDynamicImage);
+                if (node.matches('img, source, video, audio')) rewriteDynamicMedia(node);
+                node.querySelectorAll('img, source, video, audio').forEach(rewriteDynamicMedia);
             });
         }
-    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'srcset', 'poster'] });
 
     const originalCreateElement = document.createElement.bind(document);
     document.createElement = function(tagName, options) {
@@ -358,7 +377,8 @@ const rewriteCssUrls = (css: string, target: URL): string => css
         (_match, prefix: string, quote: string, value: string) =>
             `${prefix}${quote}${proxifyResource(value, target)}${quote}`);
 
-const rewriteHtmlPaths = (html: string, targetOrigin: string): string => {
+const rewriteHtmlPaths = (html: string, target: URL): string => {
+    const targetOrigin = target.origin;
     let result = html
         .replace(/<meta[^>]+http-equiv\s*=\s*["']?content-security-policy["']?[^>]*>/gi, '')
         .replace(/<meta[^>]+name\s*=\s*["']?referrer["']?[^>]*>/gi, '')
@@ -381,6 +401,13 @@ const rewriteHtmlPaths = (html: string, targetOrigin: string): string => {
         (_match, prefix: string, quote: string, value: string) =>
             `${prefix}${quote}${proxiedPath}${value}${quote}`
     );
+
+    result = result.replace(/(\s(?:srcset|data-srcset)\s*=\s*)(["'])([\s\S]*?)\2/gi,
+        (_match, prefix: string, quote: string, value: string) =>
+            `${prefix}${quote}${rewriteSrcset(value, (url) => proxifyResource(url, target))}${quote}`);
+    result = result.replace(/(\sstyle\s*=\s*)(["'])([\s\S]*?)\2/gi,
+        (_match, prefix: string, quote: string, value: string) =>
+            `${prefix}${quote}${rewriteCssUrls(value, target)}${quote}`);
     
     // React Server Components include a second list of chunk URLs inside
     // inline Flight data. Keep those URLs identical to the proxied script
@@ -404,7 +431,7 @@ const rewriteResponse = (html: string, target: URL): string => {
         (tag, _quote: string, src: string) => {
             try { return isBlockedAdUrl(new URL(src, target).href) ? '' : tag; } catch { return tag; }
         });
-    const rewritten = rewriteHtmlPaths(withoutAdScripts.replace(/integrity=(['"]).*?\1/gi, ''), target.origin)
+    const rewritten = rewriteHtmlPaths(withoutAdScripts.replace(/integrity=(['"]).*?\1/gi, ''), target)
         .replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style\s*>)/gi,
             (_match, open: string, css: string, close: string) => open + rewriteCssUrls(css, target) + close);
     const fontInjection = `
@@ -522,7 +549,9 @@ export const proxyHandler = createProxyMiddleware({
             proxyReq.setHeader('Referer', upstreamReferer);
             proxyReq.setHeader('Origin', new URL(upstreamReferer).origin);
             proxyReq.setHeader('Host', target.host);
-            proxyReq.setHeader('User-Agent', browserUserAgent);
+            const clientUserAgent = req.get('user-agent') ?? '';
+            proxyReq.setHeader('User-Agent', /Android|iPhone|iPad|iPod|Mobile/i.test(clientUserAgent)
+                ? clientUserAgent : browserUserAgent);
         },
         proxyRes: (proxyRes, req: Request, res) => {
             const target = getTargetUrl(req);

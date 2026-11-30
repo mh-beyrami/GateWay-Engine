@@ -9,7 +9,10 @@ The proxy uses a path-prefixed architecture (`/__p/URL`). Each request carries i
 - **Stateless Proxying**: No server-side target caching or global variables.
 - **Header Manipulation**: Removes headers that prevent embedding and sets a browser-like User-Agent.
 - **Resource Rewriting**: Routes page resources and navigation through the gateway.
+- **Mobile Rendering**: Forwards mobile browser User-Agents so sites can serve mobile layouts.
 - **Ad Blocking**: Blocks requests to a small list of advertising hosts.
+
+Media requests routed through the gateway count toward the hosting provider's bandwidth and function usage. Some streaming formats, DRM, and requests made outside the rewritten page may not work through the gateway.
 
 ## Tech Stack
 - [Node.js](https://nodejs.org/) & [Express](https://expressjs.com/)
