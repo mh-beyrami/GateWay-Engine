@@ -243,7 +243,17 @@
             else if (tab === activeTab) activateTab(tabs[Math.min(index, tabs.length - 1)]);
         }
 
+        async function clearGatewayCookies() {
+            for (let batch = 0; batch < 25; batch++) {
+                const response = await fetch('/__engine/clear-cookies', { method: 'POST', cache: 'no-store' });
+                if (!response.ok || response.headers.get('X-Gateway-Cookies-Remaining') !== '1') break;
+            }
+        }
+
+        let clearingCookies = clearGatewayCookies().catch(() => {});
+
         async function navigateTo(target, tab = activeTab) {
+            await clearingCookies;
             if (typeof target !== 'string') return;
             target = unwrapTarget(target).trim();
             if (!target) return;
@@ -322,9 +332,8 @@
 
         document.getElementById('reload-button').addEventListener('click', async () => {
             const tab = activeTab;
-            try {
-                await fetch('/__engine/clear-cookies', { method: 'POST', cache: 'no-store' });
-            } catch {}
+            clearingCookies = clearGatewayCookies().catch(() => {});
+            await clearingCookies;
             if (tab.issue || tab.load.status === 'error' || (tab.url && tab.load.phase)) {
                 navigateTo(tab.url, tab);
                 return;
