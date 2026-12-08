@@ -9,6 +9,15 @@ export function syncBrowserViewport(shell) {
         window.scrollTo(0, 0);
         if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
     }
-    shell.style.setProperty('--browser-height', keyboardOpen ? `${Math.floor(visibleHeight)}px` : '');
+    const standalone = navigator.standalone === true ||
+        window.matchMedia('(display-mode: standalone)').matches;
+    shell.style.setProperty(
+        '--browser-height',
+        keyboardOpen ? `${Math.floor(visibleHeight)}px` : standalone ? `${screen.height}px` : ''
+    );
+    shell.style.setProperty(
+        '--browser-top',
+        keyboardOpen ? `${Math.max(0, Math.floor(viewport.offsetTop))}px` : '0px'
+    );
     shell.classList.toggle('keyboard-open', keyboardOpen);
 }

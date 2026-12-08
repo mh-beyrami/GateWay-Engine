@@ -4,7 +4,10 @@ body { position: fixed; inset: 0; display: flex; flex-direction: column; }
 body:not(.stealth-locked) { height: 100dvh; }
 body:not(.stealth-locked) #browser-shell {
     position: fixed;
-    inset: 0;
+    top: var(--browser-top, 0px);
+    right: 0;
+    left: 0;
+    bottom: auto;
     height: var(--browser-height, auto);
     display: flex;
     flex-direction: column;
