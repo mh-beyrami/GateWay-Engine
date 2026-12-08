@@ -53,11 +53,9 @@
         }
 
         html, body {
-            width: 100% !important;
-            height: 100vh !important;
-            height: 100lvh !important;
-            min-height: 100vh !important;
-            min-height: 100lvh !important;
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
             margin: 0 !important;
             padding: 0 !important;
             overflow: hidden !important;
@@ -74,13 +72,12 @@
         body.stealth-locked #views,
         body.stealth-locked .gateway-view {
             position: fixed !important;
-            top: 0 !important;
-            left: 0 !important;
-            right: 0 !important;
-            bottom: 0 !important;
-            width: 100% !important;
-            height: 100vh !important;
-            height: 100lvh !important;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            width: 100%;
+            height: 100%;
             margin: 0 !important;
             padding: 0 !important;
             border: 0 !important;
@@ -91,6 +88,7 @@
             backdrop-filter: none !important;
             -webkit-backdrop-filter: none !important;
             border-bottom: 1px solid var(--border-subtle);
+            z-index: 30;
         }
 
         .tab { color: var(--text-secondary) !important; }
@@ -116,6 +114,7 @@
         #more-menu {
             background: var(--bg-chrome) !important;
             border: 1px solid var(--border-subtle) !important;
+            z-index: 60;
         }
         #more-menu button { color: var(--text-primary) !important; }
         #more-menu button:hover {
@@ -133,18 +132,35 @@
             padding-bottom: 0 !important;
             margin-bottom: 0 !important;
         }
+
         #tg-view-layer {
+            position: fixed !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0;
+            width: 100% !important;
             background: var(--bg-chrome) !important;
-            bottom: 0 !important;
             padding-bottom: 0 !important;
+            margin: 0 !important;
+            z-index: 25;
+        }
+        #tg-view-layer[hidden] {
+            display: none !important;
+        }
+        #tg-view-layer iframe {
+            width: 100% !important;
+            height: 100% !important;
+            border: 0 !important;
+            display: block !important;
         }
 
         #__engine_bar__ {
             background: var(--bg-chrome) !important;
             border-top: 1px solid var(--border-subtle) !important;
             bottom: 0 !important;
-            padding-bottom: 0 !important;
+            padding-bottom: env(safe-area-inset-bottom, 0px) !important;
             margin-bottom: 0 !important;
+            z-index: 30;
         }
         #__engine_bar__ button {
             background: var(--bg-hover) !important;
@@ -337,6 +353,7 @@
         const metaThemeColor = document.getElementById('meta-theme-color');
         const darkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
+        const tabStrip = document.getElementById('tab-strip');
         const input = document.getElementById('engine-input');
         const engineBar = document.getElementById('__engine_bar__');
         const tabsContainer = document.getElementById('tabs');
@@ -375,47 +392,79 @@
         function syncViewportLayout() {
             const vv = window.visualViewport;
             const fullH = window.innerHeight;
-            const kbOpen = Boolean(vv && vv.height < fullH - 80);
+            const vvH = vv ? Math.round(vv.height) : fullH;
+            const vvTop = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+            const kbOpen = vvH < fullH - 80;
 
-            if (kbOpen) {
-                const h = Math.round(vv.height) + 'px';
-                const top = Math.max(0, Math.round(vv.offsetTop)) + 'px';
-                document.body.style.setProperty('position', 'fixed', 'important');
-                document.body.style.setProperty('top', top, 'important');
-                document.body.style.setProperty('left', '0px', 'important');
-                document.body.style.setProperty('right', '0px', 'important');
-                document.body.style.setProperty('bottom', 'auto', 'important');
-                document.body.style.setProperty('height', h, 'important');
-                document.body.style.setProperty('min-height', h, 'important');
-                if (isStealthLocked && activeTab && activeTab.view) {
-                    activeTab.view.style.setProperty('top', top, 'important');
-                    activeTab.view.style.setProperty('bottom', 'auto', 'important');
-                    activeTab.view.style.setProperty('height', h, 'important');
-                }
+            if (window.scrollY > 0 || document.documentElement.scrollTop > 0 || document.body.scrollTop > 0) {
                 window.scrollTo(0, 0);
-            } else {
-                for (const prop of ['position', 'top', 'left', 'right', 'bottom', 'height', 'min-height']) {
-                    document.body.style.removeProperty(prop);
-                    if (activeTab && activeTab.view) {
-                        activeTab.view.style.removeProperty(prop);
-                    }
-                }
-                if (window.scrollY > 0 || document.documentElement.scrollTop > 0 || document.body.scrollTop > 0) {
-                    window.scrollTo(0, 0);
-                    document.documentElement.scrollTop = 0;
-                    document.body.scrollTop = 0;
-                }
+                document.documentElement.scrollTop = 0;
+                document.body.scrollTop = 0;
             }
 
-            try {
-                if (activeTab && activeTab.view && activeTab.view.contentWindow) {
-                    activeTab.view.contentWindow.postMessage({
+            if (isStealthLocked && activeTab && activeTab.view) {
+                if (kbOpen) {
+                    activeTab.view.style.setProperty('top', vvTop + 'px', 'important');
+                    activeTab.view.style.setProperty('bottom', 'auto', 'important');
+                    activeTab.view.style.setProperty('height', vvH + 'px', 'important');
+                } else {
+                    activeTab.view.style.removeProperty('top');
+                    activeTab.view.style.removeProperty('bottom');
+                    activeTab.view.style.removeProperty('height');
+                }
+                try {
+                    activeTab.view.contentWindow?.postMessage({
                         type: 'ENGINE_VIEWPORT',
-                        height: vv ? Math.round(vv.height) : fullH,
+                        height: vvH,
+                        offsetTop: vvTop,
                         kbOpen
                     }, location.origin);
+                } catch {}
+                return;
+            }
+
+            if (isTgActive && !tgViewLayer.hidden) {
+                const stripH = tabStrip ? Math.round(tabStrip.getBoundingClientRect().height) : 0;
+                const topPx = vvTop + stripH;
+                const availH = Math.max(120, vvH - stripH);
+                if (tabStrip) {
+                    tabStrip.style.setProperty('position', 'fixed', 'important');
+                    tabStrip.style.setProperty('top', vvTop + 'px', 'important');
+                    tabStrip.style.setProperty('left', '0px', 'important');
+                    tabStrip.style.setProperty('right', '0px', 'important');
                 }
-            } catch {}
+                tgViewLayer.style.setProperty('top', topPx + 'px', 'important');
+                tgViewLayer.style.setProperty('bottom', 'auto', 'important');
+                tgViewLayer.style.setProperty('height', availH + 'px', 'important');
+                return;
+            } else {
+                if (tabStrip) {
+                    tabStrip.style.removeProperty('position');
+                    tabStrip.style.removeProperty('top');
+                    tabStrip.style.removeProperty('left');
+                    tabStrip.style.removeProperty('right');
+                }
+                tgViewLayer.style.removeProperty('top');
+                tgViewLayer.style.removeProperty('bottom');
+                tgViewLayer.style.removeProperty('height');
+            }
+
+            if (!isStealthLocked && !isTgActive) {
+                if (kbOpen && engineBar.style.display !== 'none') {
+                    const bottomOffset = Math.max(0, fullH - (vvTop + vvH));
+                    engineBar.style.setProperty('bottom', bottomOffset + 'px', 'important');
+                } else {
+                    engineBar.style.removeProperty('bottom');
+                }
+                try {
+                    activeTab?.view?.contentWindow?.postMessage({
+                        type: 'ENGINE_VIEWPORT',
+                        height: vvH,
+                        offsetTop: vvTop,
+                        kbOpen
+                    }, location.origin);
+                } catch {}
+            }
         }
 
         if (window.visualViewport) {
@@ -515,8 +564,8 @@
             isTgActive = true;
             updateTgMenuState();
             syncSystemStatusBar();
-            syncViewportLayout();
             syncBar();
+            syncViewportLayout();
         }
 
         function hideTelegramView() {
@@ -524,8 +573,8 @@
             isTgActive = false;
             updateTgMenuState();
             syncSystemStatusBar();
-            syncViewportLayout();
             syncBar();
+            syncViewportLayout();
         }
 
         function closeTelegramSession() {
@@ -534,8 +583,8 @@
             isTgActive = false;
             updateTgMenuState();
             syncSystemStatusBar();
-            syncViewportLayout();
             syncBar();
+            syncViewportLayout();
         }
 
         moreMenuBtn.addEventListener('click', (e) => {
@@ -695,6 +744,7 @@
                 item.button.tabIndex = active ? 0 : -1;
             });
             syncBar();
+            syncViewportLayout();
         }
 
         function createTab(target, activate = true) {
