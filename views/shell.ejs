@@ -15,7 +15,7 @@
     <link rel="manifest" id="app-manifest" href="">
     <title>GraphCalc</title>
     <link rel="stylesheet" href="/__static/css/persian-font.css">
-    <link rel="stylesheet" href="/__static/css/shell.css?v=browser-home">
+    <link rel="stylesheet" href="/__static/css/shell.css?v=viewport-edges">
     <link rel="stylesheet" href="/__static/css/browser-home.css">
     <link rel="stylesheet" href="/__static/css/error.css">
     <style>
@@ -83,6 +83,16 @@
             margin: 0 !important;
             padding: 0 !important;
             border: 0 !important;
+        }
+
+        @media (display-mode: standalone), (display-mode: fullscreen) {
+            body:not(.stealth-locked) {
+                height: auto;
+            }
+            body.stealth-locked, body.stealth-locked #views,
+            body.stealth-locked .gateway-view {
+                height: 100vh;
+            }
         }
 
         #tab-strip {
