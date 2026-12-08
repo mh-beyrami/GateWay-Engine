@@ -411,7 +411,9 @@
             overflow-x: hidden;
             overflow-y: auto;
             overscroll-behavior-y: contain;
+            scrollbar-width: none;
         }
+        #browser-home .browser-home-scroll::-webkit-scrollbar { display: none; }
         .page-shell .topbar {
             color: var(--gw-muted) !important;
             border-color: var(--gw-border) !important;
@@ -438,6 +440,7 @@
             color: var(--gw-muted) !important;
         }
         .page-shell .search-box {
+            width: min(calc(100% - 24px), 580px);
             background: var(--gw-card) !important;
             border-color: var(--gw-border) !important;
         }
