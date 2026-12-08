@@ -5,10 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <link rel="icon" id="app-favicon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23181818'/%3E%3Cpath d='M3 12H21M12 3V21' stroke='%23ffffff' stroke-opacity='.28' stroke-width='1.3' stroke-linecap='round'/%3E%3Cpath d='M3.5 12C6.5 4 9 4 12 12S17.5 20 20.5 12' fill='none' stroke='%23c9ed9c' stroke-width='2.3' stroke-linecap='round'/%3E%3C/svg%3E">
     <link rel="apple-touch-icon" id="app-touch-icon" sizes="180x180" href="">
-    <title>نمودارنگار | ماشین‌حساب مهندسی</title>
+    <title>GraphCalc</title>
     <link rel="stylesheet" href="/__static/css/persian-font.css">
     <link rel="stylesheet" href="/__static/css/style.css">
-    <script defer src="https://cdn.jsdelivr.net/npm/mathlive/mathlive.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive/mathlive-fonts.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive/mathlive-static.css">
+    <script id="mathlive-script" defer src="https://cdn.jsdelivr.net/npm/mathlive/mathlive.min.js"></script>
     <style>
         :root {
             --gc-bg: #ffffff;
@@ -31,6 +33,7 @@
             --gw-muted: #71717a;
             --gw-accent: #4d7c2b;
             --gw-accent-text: #ffffff;
+            --latex-font: 'KaTeX_Main', 'KaTeX_Math', 'Latin Modern Math', 'STIX Two Math', 'Times New Roman', serif;
         }
 
         @media (prefers-color-scheme: dark) {
@@ -59,18 +62,36 @@
         }
 
         html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            min-height: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            height: 100vh !important;
+            height: 100lvh !important;
+            min-height: 100vh !important;
+            min-height: 100lvh !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+            overscroll-behavior: none !important;
             background-color: var(--gc-panel) !important;
             color: var(--gc-text) !important;
         }
 
+        html.browser-mode, body.browser-mode {
+            overflow: auto !important;
+            min-height: 100% !important;
+        }
+
         #cover-sheet {
-            position: fixed;
-            inset: 0;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            width: 100% !important;
+            height: 100vh !important;
+            height: 100lvh !important;
+            margin: 0 !important;
+            padding: 0 !important;
             z-index: 50;
             display: flex;
             flex-direction: column;
@@ -81,7 +102,7 @@
             -webkit-tap-highlight-color: transparent;
             overflow: hidden;
         }
-        #cover-sheet[hidden] { display: none; }
+        #cover-sheet[hidden] { display: none !important; }
 
         #cover-unlock-zone {
             position: fixed;
@@ -106,9 +127,12 @@
             display: flex;
             align-items: center;
             gap: 9px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             font-weight: 700;
-            font-size: 15px;
+            font-size: 16px;
+            letter-spacing: -0.01em;
             color: var(--gc-text);
+            direction: ltr;
         }
         .gc-brand svg {
             width: 24px;
@@ -143,6 +167,8 @@
             min-height: 0;
             display: flex;
             flex-direction: column;
+            margin: 0 !important;
+            padding: 0 !important;
         }
         @media (min-width: 768px) {
             .gc-workspace { flex-direction: row-reverse; }
@@ -171,8 +197,8 @@
             bottom: 10px;
             left: 10px;
             direction: ltr;
-            font-family: "SF Mono", Menlo, Consolas, monospace;
-            font-size: 12px;
+            font-family: var(--latex-font);
+            font-size: 13px;
             background: var(--gc-panel);
             border: 1px solid var(--gc-border);
             color: var(--gc-text);
@@ -189,7 +215,8 @@
             flex-direction: column;
             background: var(--gc-panel);
             border-top: 1px solid var(--gc-border);
-            padding-bottom: 0;
+            margin: 0 !important;
+            padding-bottom: 0 !important;
         }
         #cover-sheet.kb-open .gc-panel {
             max-height: 64%;
@@ -224,9 +251,8 @@
             border-radius: 6px;
             background: var(--gc-card);
             color: var(--gc-text);
-            font-family: "SF Mono", Menlo, Consolas, monospace;
-            font-size: 12px;
-            font-weight: 600;
+            font-family: var(--latex-font);
+            font-size: 14px;
             cursor: pointer;
         }
         .gc-key:active {
@@ -238,7 +264,9 @@
             flex: 1 1 auto;
             min-height: 0;
             overflow-y: auto;
-            padding: 8px 10px 12px;
+            scroll-behavior: smooth;
+            margin: 0 !important;
+            padding: 8px 10px 6px !important;
             display: flex;
             flex-direction: column;
             gap: 7px;
@@ -250,8 +278,8 @@
             background: var(--gc-card);
             border: 1px solid var(--gc-border);
             border-radius: 9px;
-            padding: 4px 8px;
-            min-height: 40px;
+            padding: 5px 8px;
+            min-height: 42px;
             direction: ltr;
         }
         .gc-row.invalid {
@@ -269,11 +297,19 @@
         }
         .gc-dot.off { background: transparent !important; }
         .gc-prefix {
-            font-family: "SF Mono", Menlo, Consolas, monospace;
-            font-size: 13px;
+            font-family: var(--latex-font);
+            font-size: 16px;
             color: var(--gc-text-sub);
-            font-weight: 600;
             flex: none;
+            letter-spacing: 0.01em;
+        }
+        .gc-prefix i {
+            font-family: 'KaTeX_Math', 'Latin Modern Math', 'Times New Roman', serif;
+            font-style: italic;
+        }
+        .gc-prefix sub {
+            font-size: 11px;
+            font-style: normal;
         }
         .gc-input {
             flex: 1;
@@ -281,12 +317,16 @@
             border: 0;
             outline: 0;
             background: transparent;
-            font-family: "SF Mono", Menlo, Consolas, monospace;
-            font-size: 15px;
+            font-family: var(--latex-font);
+            font-size: 17px;
             color: var(--gc-text);
             user-select: text;
         }
-        .gc-input::placeholder { color: var(--gc-text-sub); opacity: 0.65; }
+        .gc-input::placeholder {
+            color: var(--gc-text-sub);
+            opacity: 0.55;
+            font-style: italic;
+        }
 
         math-field.gc-mathfield {
             flex: 1;
@@ -295,14 +335,15 @@
             outline: 0;
             background: transparent;
             color: var(--gc-text);
-            font-size: 16px;
+            font-family: var(--latex-font) !important;
+            font-size: 18px;
             padding: 2px 0;
             --caret-color: var(--gc-accent);
             --selection-background-color: var(--gc-key-active);
             --selection-color: var(--gc-text);
             --contains-highlight-background-color: transparent;
             --placeholder-color: var(--gc-text-sub);
-            --placeholder-opacity: 0.55;
+            --placeholder-opacity: 0.5;
         }
         math-field.gc-mathfield:focus-within {
             outline: none;
@@ -324,7 +365,7 @@
         }
         .gc-add-btn {
             flex: 0 0 auto;
-            margin-top: 2px;
+            margin: 2px 0 0 0;
             height: 34px;
             border: 1px dashed var(--gc-border);
             border-radius: 8px;
@@ -402,7 +443,7 @@
                     <path d="M2.5 12H21.5M12 2.5V21.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity="0.32"/>
                     <path d="M3 12C6.2 3.5 8.8 3.5 12 12S17.8 20.5 21 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                <span>نمودارنگار</span>
+                <span>GraphCalc</span>
             </div>
             <div class="gc-controls">
                 <button type="button" class="gc-btn" id="gc-zoom-in" title="بزرگ‌نمایی">+</button>
@@ -419,11 +460,11 @@
 
             <aside class="gc-panel">
                 <div class="gc-keypad" id="gc-keypad">
-                    <button type="button" class="gc-key" data-tex="x" data-plain="x">x</button>
-                    <button type="button" class="gc-key" data-tex="^{#?}" data-plain="^">xⁿ</button>
+                    <button type="button" class="gc-key" data-tex="x" data-plain="x"><i>x</i></button>
+                    <button type="button" class="gc-key" data-tex="^{#?}" data-plain="^"><i>x</i><sup><i>n</i></sup></button>
                     <button type="button" class="gc-key" data-tex="\frac{#@}{#?}" data-plain="/">a/b</button>
                     <button type="button" class="gc-key" data-tex="\sqrt{#?}" data-plain="sqrt(">√</button>
-                    <button type="button" class="gc-key" data-tex="\left|#?\right|" data-plain="abs(">|x|</button>
+                    <button type="button" class="gc-key" data-tex="\left|#?\right|" data-plain="abs(">|<i>x</i>|</button>
                     <button type="button" class="gc-key" data-tex="\sin\left(#?\right)" data-plain="sin(">sin</button>
                     <button type="button" class="gc-key" data-tex="\cos\left(#?\right)" data-plain="cos(">cos</button>
                     <button type="button" class="gc-key" data-tex="\tan\left(#?\right)" data-plain="tan(">tan</button>
@@ -505,6 +546,8 @@
         const browserHome = document.getElementById('browser-home');
 
         if (isBrowserMode) {
+            document.documentElement.classList.add('browser-mode');
+            document.body.classList.add('browser-mode');
             coverSheet.hidden = true;
             browserHome.hidden = false;
             document.title = 'Gateway | صفحهٔ شروع';
@@ -561,8 +604,6 @@
             }
 
             let equations = [
-                { expr: '\\sin(x) + 0.5\\cos(2x)', visible: true, fn: null, valid: true },
-                { expr: '0.25x^{2} - 2', visible: true, fn: null, valid: true },
                 { expr: '', visible: true, fn: null, valid: true }
             ];
             let activeField = null;
@@ -571,34 +612,108 @@
             let scale = 48;
             let tracePoint = null;
 
+            function configureMathLive() {
+                const MF = window.MathfieldElement || (window.customElements && window.customElements.get('math-field'));
+                if (MF) {
+                    MF.fontsDirectory = 'https://cdn.jsdelivr.net/npm/mathlive/fonts';
+                    MF.soundsDirectory = null;
+                }
+            }
+
+            function autoScrollExprList(smooth = true) {
+                requestAnimationFrame(() => {
+                    exprListEl.scrollTo({
+                        top: exprListEl.scrollHeight,
+                        behavior: smooth ? 'smooth' : 'auto'
+                    });
+                });
+            }
+
+            let innerGuardRaf = null;
+            function autoScrollViewportDown() {
+                const vv = window.visualViewport;
+                const lifted =
+                    window.scrollY > 0 ||
+                    document.documentElement.scrollTop > 0 ||
+                    document.body.scrollTop > 0 ||
+                    (vv && vv.offsetTop > 0);
+
+                if (lifted) {
+                    window.scrollTo(0, 1);
+                    window.scrollTo(0, 0);
+                    document.documentElement.scrollTop = 0;
+                    document.body.scrollTop = 0;
+                    parent.postMessage({ type: 'ENGINE_RESET_SCROLL' }, '*');
+
+                    if (!innerGuardRaf) {
+                        let ticks = 0;
+                        const pullDown = () => {
+                            ticks++;
+                            if (
+                                window.scrollY > 0 ||
+                                document.documentElement.scrollTop > 0 ||
+                                document.body.scrollTop > 0 ||
+                                (window.visualViewport && window.visualViewport.offsetTop > 0)
+                            ) {
+                                window.scrollTo(0, 1);
+                                window.scrollTo(0, 0);
+                                document.documentElement.scrollTop = 0;
+                                document.body.scrollTop = 0;
+                                parent.postMessage({ type: 'ENGINE_RESET_SCROLL' }, '*');
+                            }
+                            if (ticks < 18) {
+                                innerGuardRaf = requestAnimationFrame(pullDown);
+                            } else {
+                                innerGuardRaf = null;
+                            }
+                        };
+                        innerGuardRaf = requestAnimationFrame(pullDown);
+                    }
+                }
+            }
+
             function syncCoverWithKeyboard() {
                 if (coverSheet.hidden) return;
+                autoScrollViewportDown();
                 const vv = window.visualViewport;
                 if (!vv) return;
                 const fullH = window.innerHeight;
                 const kbOpen = vv.height < fullH - 80;
                 coverSheet.classList.toggle('kb-open', kbOpen);
                 if (kbOpen) {
-                    coverSheet.style.top = vv.offsetTop + 'px';
-                    coverSheet.style.bottom = 'auto';
-                    coverSheet.style.height = vv.height + 'px';
+                    coverSheet.style.setProperty('top', '0px', 'important');
+                    coverSheet.style.setProperty('bottom', 'auto', 'important');
+                    coverSheet.style.setProperty('height', vv.height + 'px', 'important');
                     if (activeField) {
                         const row = activeField.closest('.gc-row');
-                        if (row) row.scrollIntoView({ block: 'nearest' });
+                        if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
                     }
                 } else {
-                    coverSheet.style.top = '';
-                    coverSheet.style.bottom = '';
-                    coverSheet.style.height = '';
-                    window.scrollTo(0, 0);
+                    coverSheet.style.removeProperty('top');
+                    coverSheet.style.removeProperty('bottom');
+                    coverSheet.style.removeProperty('height');
+                    autoScrollViewportDown();
                 }
                 requestAnimationFrame(draw);
             }
 
             if (window.visualViewport) {
-                window.visualViewport.addEventListener('resize', syncCoverWithKeyboard);
-                window.visualViewport.addEventListener('scroll', syncCoverWithKeyboard);
+                window.visualViewport.addEventListener('resize', () => {
+                    syncCoverWithKeyboard();
+                    setTimeout(syncCoverWithKeyboard, 60);
+                    setTimeout(syncCoverWithKeyboard, 220);
+                });
+                window.visualViewport.addEventListener('scroll', () => {
+                    autoScrollViewportDown();
+                    syncCoverWithKeyboard();
+                });
             }
+            window.addEventListener('scroll', autoScrollViewportDown, { passive: true });
+            document.addEventListener('scroll', autoScrollViewportDown, { passive: true });
+            window.addEventListener('touchend', () => {
+                setTimeout(autoScrollViewportDown, 40);
+                setTimeout(autoScrollViewportDown, 200);
+            }, { passive: true });
 
             function compileMath(raw) {
                 let src = String(raw || '').trim();
@@ -1064,6 +1179,7 @@
 
             function createEditorField(eq, row) {
                 if (isMathLiveReady()) {
+                    configureMathLive();
                     const mf = document.createElement('math-field');
                     mf.className = 'gc-mathfield';
                     mf.mathVirtualKeyboardPolicy = 'manual';
@@ -1074,11 +1190,13 @@
 
                     mf.addEventListener('focusin', () => {
                         activeField = mf;
-                        setTimeout(syncCoverWithKeyboard, 80);
-                        setTimeout(syncCoverWithKeyboard, 260);
+                        autoScrollViewportDown();
+                        setTimeout(syncCoverWithKeyboard, 60);
+                        setTimeout(syncCoverWithKeyboard, 240);
                     });
                     mf.addEventListener('focusout', () => {
-                        setTimeout(syncCoverWithKeyboard, 120);
+                        setTimeout(syncCoverWithKeyboard, 80);
+                        setTimeout(autoScrollViewportDown, 220);
                     });
                     mf.addEventListener('input', () => {
                         eq.expr = mf.value;
@@ -1088,6 +1206,7 @@
                         row.classList.toggle('invalid', !eq.valid);
                         tracePoint = null;
                         readout.hidden = true;
+                        autoScrollViewportDown();
                         draw();
                     });
                     return mf;
@@ -1104,11 +1223,13 @@
 
                 inp.addEventListener('focus', () => {
                     activeField = inp;
-                    setTimeout(syncCoverWithKeyboard, 80);
-                    setTimeout(syncCoverWithKeyboard, 260);
+                    autoScrollViewportDown();
+                    setTimeout(syncCoverWithKeyboard, 60);
+                    setTimeout(syncCoverWithKeyboard, 240);
                 });
                 inp.addEventListener('blur', () => {
-                    setTimeout(syncCoverWithKeyboard, 120);
+                    setTimeout(syncCoverWithKeyboard, 80);
+                    setTimeout(autoScrollViewportDown, 220);
                 });
                 inp.addEventListener('input', () => {
                     eq.expr = inp.value;
@@ -1118,6 +1239,7 @@
                     row.classList.toggle('invalid', !eq.valid);
                     tracePoint = null;
                     readout.hidden = true;
+                    autoScrollViewportDown();
                     draw();
                 });
                 return inp;
@@ -1143,7 +1265,7 @@
 
                     const prefix = document.createElement('span');
                     prefix.className = 'gc-prefix';
-                    prefix.textContent = `y${idx + 1}=`;
+                    prefix.innerHTML = `<i>y</i><sub>${idx + 1}</sub>=`;
 
                     const field = createEditorField(eq, row);
 
@@ -1160,6 +1282,7 @@
                             equations.splice(idx, 1);
                         }
                         renderEquations();
+                        autoScrollViewportDown();
                         draw();
                     });
 
@@ -1180,6 +1303,7 @@
                             valid: true
                         });
                         renderEquations();
+                        autoScrollExprList(true);
                         const fields = exprListEl.querySelectorAll('.gc-mathfield, .gc-input');
                         fields[fields.length - 1]?.focus();
                     });
@@ -1225,6 +1349,7 @@
                 scale = 48;
                 tracePoint = null;
                 readout.hidden = true;
+                autoScrollViewportDown();
                 draw();
             });
 
@@ -1324,6 +1449,7 @@
             wrap.addEventListener('touchend', () => {
                 isDragging = false;
                 pinchDist = 0;
+                autoScrollViewportDown();
             });
 
             darkQuery.addEventListener('change', () => {
@@ -1333,13 +1459,19 @@
 
             if (window.customElements && !isMathLiveReady()) {
                 window.customElements.whenDefined('math-field').then(() => {
+                    configureMathLive();
                     renderEquations();
                 });
             }
 
-            window.addEventListener('resize', draw);
+            configureMathLive();
+            window.addEventListener('resize', () => {
+                autoScrollViewportDown();
+                draw();
+            });
             rebuildAll();
             renderEquations();
+            autoScrollExprList(false);
             requestAnimationFrame(draw);
         })();
 

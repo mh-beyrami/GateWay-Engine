@@ -53,13 +53,16 @@
         }
 
         html, body {
-            position: fixed !important;
-            inset: 0 !important;
             width: 100% !important;
-            height: 100% !important;
+            height: 100vh !important;
+            height: 100lvh !important;
+            min-height: 100vh !important;
+            min-height: 100lvh !important;
             margin: 0 !important;
             padding: 0 !important;
-            overflow: hidden !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+            overscroll-behavior: none !important;
             background-color: var(--bg-chrome) !important;
             color: var(--text-primary) !important;
         }
@@ -72,9 +75,15 @@
         body.stealth-locked #views,
         body.stealth-locked .gateway-view {
             position: fixed !important;
-            inset: 0 !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
             width: 100% !important;
-            height: 100% !important;
+            height: 100vh !important;
+            height: 100lvh !important;
+            min-height: 100vh !important;
+            min-height: 100lvh !important;
             margin: 0 !important;
             padding: 0 !important;
             border: 0 !important;
@@ -124,14 +133,21 @@
 
         #views, #local-error, .gateway-view {
             background: var(--bg-main) !important;
+            padding-bottom: 0 !important;
+            margin-bottom: 0 !important;
         }
         #tg-view-layer {
             background: var(--bg-chrome) !important;
+            bottom: 0 !important;
+            padding-bottom: 0 !important;
         }
 
         #__engine_bar__ {
             background: var(--bg-chrome) !important;
             border-top: 1px solid var(--border-subtle) !important;
+            bottom: 0 !important;
+            padding-bottom: 0 !important;
+            margin-bottom: 0 !important;
         }
         #__engine_bar__ button {
             background: var(--bg-hover) !important;
@@ -359,39 +375,81 @@
         darkMediaQuery.addEventListener('change', syncSystemStatusBar);
         syncSystemStatusBar();
 
-        function syncOuterViewport() {
+        let scrollGuardRaf = null;
+        function autoScrollBottomZero() {
             const vv = window.visualViewport;
-            if (!vv) return;
             const fullH = window.innerHeight;
-            const kbOpen = vv.height < fullH - 80;
+            const kbOpen = vv && vv.height < fullH - 80;
 
             if (isTgActive && kbOpen) {
                 document.body.style.setProperty('bottom', 'auto', 'important');
                 document.body.style.setProperty('height', vv.height + 'px', 'important');
+                document.body.style.setProperty('min-height', vv.height + 'px', 'important');
                 window.scrollTo(0, 0);
-            } else {
-                if (document.body.style.height || document.body.style.bottom) {
-                    document.body.style.removeProperty('height');
-                    document.body.style.removeProperty('bottom');
-                }
-                if (!kbOpen && (window.scrollY !== 0 || vv.offsetTop !== 0)) {
-                    window.scrollTo(0, 0);
+                return;
+            }
+
+            if (document.body.style.height || document.body.style.bottom || document.body.style.minHeight) {
+                document.body.style.removeProperty('height');
+                document.body.style.removeProperty('min-height');
+                document.body.style.removeProperty('bottom');
+            }
+
+            const lifted =
+                window.scrollY > 0 ||
+                document.documentElement.scrollTop > 0 ||
+                document.body.scrollTop > 0 ||
+                (vv && vv.offsetTop > 0);
+
+            if (lifted) {
+                window.scrollTo(0, 1);
+                window.scrollTo(0, 0);
+                document.documentElement.scrollTop = 0;
+                document.body.scrollTop = 0;
+                if (!scrollGuardRaf) {
+                    let ticks = 0;
+                    const keepDown = () => {
+                        ticks++;
+                        if (
+                            window.scrollY > 0 ||
+                            document.documentElement.scrollTop > 0 ||
+                            document.body.scrollTop > 0 ||
+                            (window.visualViewport && window.visualViewport.offsetTop > 0)
+                        ) {
+                            window.scrollTo(0, 1);
+                            window.scrollTo(0, 0);
+                            document.documentElement.scrollTop = 0;
+                            document.body.scrollTop = 0;
+                        }
+                        if (ticks < 18) {
+                            scrollGuardRaf = requestAnimationFrame(keepDown);
+                        } else {
+                            scrollGuardRaf = null;
+                        }
+                    };
+                    scrollGuardRaf = requestAnimationFrame(keepDown);
                 }
             }
         }
 
         if (window.visualViewport) {
             window.visualViewport.addEventListener('resize', () => {
-                syncOuterViewport();
-                setTimeout(syncOuterViewport, 160);
+                autoScrollBottomZero();
+                setTimeout(autoScrollBottomZero, 60);
+                setTimeout(autoScrollBottomZero, 220);
             });
-            window.visualViewport.addEventListener('scroll', syncOuterViewport);
+            window.visualViewport.addEventListener('scroll', autoScrollBottomZero);
         }
-        window.addEventListener('scroll', () => {
-            if (!window.visualViewport || window.visualViewport.height >= window.innerHeight - 80) {
-                window.scrollTo(0, 0);
-            }
+        window.addEventListener('scroll', autoScrollBottomZero, { passive: true });
+        document.addEventListener('scroll', autoScrollBottomZero, { passive: true });
+        window.addEventListener('touchend', () => {
+            setTimeout(autoScrollBottomZero, 40);
+            setTimeout(autoScrollBottomZero, 200);
         }, { passive: true });
+        window.addEventListener('focusout', () => {
+            setTimeout(autoScrollBottomZero, 40);
+            setTimeout(autoScrollBottomZero, 220);
+        });
 
         const loadMessages = {
             idle: '',
@@ -421,6 +479,7 @@
             if (activeTab && !activeTab.url) {
                 activeTab.view.src = '/__newtab?mode=browser';
             }
+            autoScrollBottomZero();
             syncBar();
         }
 
@@ -446,7 +505,7 @@
             document.body.classList.add('stealth-locked');
             document.title = 'GraphCalc';
             syncSystemStatusBar();
-            syncOuterViewport();
+            autoScrollBottomZero();
             syncBar();
         }
 
@@ -485,7 +544,7 @@
             isTgActive = true;
             updateTgMenuState();
             syncSystemStatusBar();
-            syncOuterViewport();
+            autoScrollBottomZero();
             syncBar();
         }
 
@@ -494,7 +553,7 @@
             isTgActive = false;
             updateTgMenuState();
             syncSystemStatusBar();
-            syncOuterViewport();
+            autoScrollBottomZero();
             syncBar();
         }
 
@@ -504,7 +563,7 @@
             isTgActive = false;
             updateTgMenuState();
             syncSystemStatusBar();
-            syncOuterViewport();
+            autoScrollBottomZero();
             syncBar();
         }
 
@@ -839,6 +898,10 @@
         window.addEventListener('message', (e) => {
             const tab = tabs.find((item) => item.view.contentWindow === e.source);
             if (!tab || !e.data) return;
+            if (e.data.type === 'ENGINE_RESET_SCROLL' && e.origin === location.origin) {
+                autoScrollBottomZero();
+                return;
+            }
             if (e.data.type === 'STEALTH_UNLOCK' && e.origin === location.origin) {
                 unlockBrowser();
                 return;
