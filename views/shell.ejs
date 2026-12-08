@@ -15,7 +15,8 @@
     <link rel="manifest" id="app-manifest" href="">
     <title>GraphCalc</title>
     <link rel="stylesheet" href="/__static/css/persian-font.css">
-    <link rel="stylesheet" href="/__static/css/shell.css?v=ios-viewport-3">
+    <link rel="stylesheet" href="/__static/css/shell.css?v=browser-home">
+    <link rel="stylesheet" href="/__static/css/browser-home.css">
     <link rel="stylesheet" href="/__static/css/error.css">
     <style>
         :root {
@@ -222,6 +223,7 @@
     </div>
 
     <div id="views">
+        <%- include('browser-home') %>
         <section id="local-error" class="error-layout" hidden>
             <%- include('error-card', { issue: null, address: '', retryUrl: '' }) %>
         </section>
@@ -254,7 +256,10 @@
         </form>
     </dialog>
 
-    <script>
+    <script type="module">
+        import { syncBrowserViewport } from '/__static/js/browser-viewport.js';
+
+        const browserHomePath = '/__browser-home';
         (function setupHomeScreenIcons() {
             function renderIconPng(size) {
                 const c = document.createElement('canvas');
@@ -340,9 +345,9 @@
         const input = document.getElementById('engine-input');
         const engineBar = document.getElementById('__engine_bar__');
         const browserShell = document.getElementById('browser-shell');
-        const standaloneMode = window.matchMedia('(display-mode: standalone)');
-        const isStandaloneMode = () => standaloneMode.matches || navigator.standalone === true;
-        document.body.classList.toggle('standalone-mode', isStandaloneMode());
+        const browserHome = document.getElementById('gateway-home');
+        const searchForm = document.getElementById('gateway-search');
+        const searchInput = searchForm.elements.namedItem('query');
         const tabsContainer = document.getElementById('tabs');
         const views = document.getElementById('views');
         const localError = document.getElementById('local-error');
@@ -405,19 +410,7 @@
                 return;
             }
 
-            if (window.scrollY > 0 || document.documentElement.scrollTop > 0 || document.body.scrollTop > 0) {
-                window.scrollTo(0, 0);
-                document.documentElement.scrollTop = 0;
-                document.body.scrollTop = 0;
-            }
-            const bounds = document.body.getBoundingClientRect();
-            const usableViewport = vv && vv.height > 0 && Math.abs(vv.scale - 1) < 0.01;
-            const keyboardOpen = Boolean(usableViewport && bounds.height - vv.height > 80);
-            const end = keyboardOpen ? Math.max(0, bounds.height - height) : 0;
-
-            browserShell.style.setProperty('--shell-top', '0px');
-            browserShell.style.setProperty('--shell-bottom', end + 'px');
-            browserShell.classList.toggle('keyboard-open', keyboardOpen);
+            syncBrowserViewport(browserShell);
         }
 
         function clearCalculatorViewport(view) {
@@ -480,7 +473,7 @@
             syncSystemStatusBar();
             for (const tab of tabs) clearCalculatorViewport(tab.view);
             if (activeTab && !activeTab.url) {
-                activeTab.view.src = '/__newtab?mode=browser';
+                activeTab.view.src = browserHomePath;
             }
             syncViewportLayout();
             syncBar();
@@ -633,6 +626,9 @@
         function renderFeedback() {
             const showBar = !isStealthLocked && !isTgActive &&
                 Boolean(activeTab.url || activeTab.load.status !== 'idle');
+            const showHome = !isStealthLocked && !isTgActive && !showBar;
+            browserHome.hidden = !showHome;
+            browserShell.classList.toggle('home-active', showHome);
             browserShell.classList.toggle('telegram-active', isTgActive);
             engineBar.style.display = showBar ? 'flex' : 'none';
             if (isStealthLocked || isTgActive) return;
@@ -676,7 +672,7 @@
                 const page = new URL(tab.view.contentWindow.location.href);
                 const doc = tab.view.contentDocument;
                 if (page.protocol === 'about:' || doc === load.previousDocument) return;
-                if (page.pathname === '/__newtab') {
+                if (page.pathname === '/__newtab' || page.pathname === browserHomePath) {
                     if (load.phase === 'page') return;
                     tab.url = '';
                     tab.label.textContent = 'تب جدید';
@@ -717,6 +713,7 @@
             if (isTgActive) hideTelegramView();
             if (tab !== activeTab && linkActions.open) linkActions.close('cancel');
             activeTab = tab;
+            searchInput.value = '';
             tabs.forEach((item) => {
                 const active = item === tab;
                 item.view.hidden = !active;
@@ -732,7 +729,7 @@
             view.className = 'gateway-view';
             view.title = 'Gateway content';
             view.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-downloads');
-            view.src = isStealthLocked ? '/__newtab' : '/__newtab?mode=browser';
+            view.src = isStealthLocked ? '/__newtab' : browserHomePath;
             const button = document.createElement('div');
             button.className = 'tab';
             button.setAttribute('role', 'tab');
@@ -788,7 +785,7 @@
             if (!target) return;
             if (target === 'MAIN') {
                 startLoad(tab, 'home', tab.view.contentDocument);
-                tab.view.src = isStealthLocked ? '/__newtab' : '/__newtab?mode=browser';
+                tab.view.src = isStealthLocked ? '/__newtab' : browserHomePath;
                 return;
             }
             tab.url = target;
@@ -878,6 +875,17 @@
         });
 
         document.getElementById('home-button').addEventListener('click', () => navigateTo('MAIN'));
+        searchForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const target = searchInput.value.trim();
+            if (!target) return;
+            searchInput.blur();
+            navigateTo(target);
+        });
+        browserHome.addEventListener('click', (event) => {
+            const shortcut = event.target.closest('button[data-target]');
+            if (shortcut) navigateTo(shortcut.dataset.target);
+        });
 
         document.getElementById('new-tab-button').addEventListener('click', () => createTab());
         localError.querySelector('[data-gateway-retry]').addEventListener('click', (event) => {

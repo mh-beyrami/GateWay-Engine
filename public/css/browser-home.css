@@ -1,0 +1,73 @@
+.gateway-home {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    background: var(--bg-main);
+    color: var(--text-primary);
+}
+.gateway-home[hidden] { display: none; }
+.gateway-home-content {
+    overflow: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    padding: 24px max(14px, env(safe-area-inset-right, 0px)) 24px max(14px, env(safe-area-inset-left, 0px));
+}
+.gateway-home-main { width: min(100%, 40rem); margin: auto; text-align: center; }
+.gateway-home-brand { color: var(--text-secondary); font-size: 1.15rem; font-weight: 750; }
+.gateway-home-brand span, .gateway-home h1 em { color: var(--accent); }
+.gateway-home h1 { margin: 20px 0 6px; font-size: clamp(1.8rem, 7vw, 3.4rem); }
+.gateway-home h1 em { font-style: normal; }
+.gateway-home p { color: var(--text-secondary); margin: 0 0 22px; }
+.gateway-search {
+    display: flex;
+    gap: 8px;
+    padding: 6px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    background: var(--bg-input);
+}
+.gateway-search:focus-within { border-color: var(--accent); }
+.gateway-search input {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 8px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 16px;
+}
+.gateway-search button, .gateway-shortcuts button { font: inherit; cursor: pointer; }
+.gateway-search button {
+    min-height: 44px;
+    padding-inline: 14px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--accent);
+    color: var(--bg-main);
+}
+.gateway-shortcuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.gateway-shortcuts button {
+    min-height: 44px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    background: var(--bg-surface);
+    color: inherit;
+}
+.gateway-home-footer {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 10px max(14px, env(safe-area-inset-right, 0px)) max(10px, var(--bar-bottom-safe)) max(14px, env(safe-area-inset-left, 0px));
+    border-top: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    font-size: .75rem;
+}
+.keyboard-open .gateway-home:focus-within .gateway-home-footer,
+.keyboard-open .gateway-home:focus-within .gateway-home-brand,
+.keyboard-open .gateway-home:focus-within h1,
+.keyboard-open .gateway-home:focus-within p,
+.keyboard-open .gateway-home:focus-within .gateway-shortcuts { display: none; }
