@@ -15,7 +15,7 @@
     <link rel="manifest" id="app-manifest" href="">
     <title>GraphCalc</title>
     <link rel="stylesheet" href="/__static/css/persian-font.css">
-    <link rel="stylesheet" href="/__static/css/shell.css?v=ios-footer-2">
+    <link rel="stylesheet" href="/__static/css/shell.css?v=ios-viewport-3">
     <link rel="stylesheet" href="/__static/css/error.css">
     <style>
         :root {
@@ -405,17 +405,17 @@
                 return;
             }
 
-            // In Home Screen mode, the fixed layout already reaches the bottom.
-            // Only follow VisualViewport there when the keyboard is covering it.
+            if (window.scrollY > 0 || document.documentElement.scrollTop > 0 || document.body.scrollTop > 0) {
+                window.scrollTo(0, 0);
+                document.documentElement.scrollTop = 0;
+                document.body.scrollTop = 0;
+            }
             const bounds = document.body.getBoundingClientRect();
             const usableViewport = vv && vv.height > 0 && Math.abs(vv.scale - 1) < 0.01;
             const keyboardOpen = Boolean(usableViewport && bounds.height - vv.height > 80);
-            const isStandalone = isStandaloneMode();
-            const fitVisualViewport = usableViewport && (keyboardOpen || !isStandalone);
-            const start = fitVisualViewport ? Math.max(0, top - bounds.top) : 0;
-            const end = fitVisualViewport ? Math.max(0, bounds.bottom - top - height) : 0;
+            const end = keyboardOpen ? Math.max(0, bounds.height - height) : 0;
 
-            browserShell.style.setProperty('--shell-top', start + 'px');
+            browserShell.style.setProperty('--shell-top', '0px');
             browserShell.style.setProperty('--shell-bottom', end + 'px');
             browserShell.classList.toggle('keyboard-open', keyboardOpen);
         }
