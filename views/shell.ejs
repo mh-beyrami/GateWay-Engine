@@ -49,14 +49,7 @@
             }
         }
 
-        /* حذف هرگونه فوتر و safe-area-bottom اضافه از پوسته تا محتوا کاملاً کف‌خواب شود */
         html, body {
-            height: 100% !important;
-            min-height: 100% !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            display: flex !important;
-            flex-direction: column !important;
             background-color: var(--bg-chrome) !important;
             color: var(--text-primary) !important;
         }
@@ -80,7 +73,6 @@
         }
 
         #tab-strip {
-            flex: 0 0 auto !important;
             position: relative;
             z-index: 30;
             background-color: var(--bg-chrome) !important;
@@ -179,20 +171,7 @@
             color: var(--danger);
         }
 
-        #views {
-            flex: 1 1 auto !important;
-            min-height: 0 !important;
-            height: auto !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            position: relative !important;
-            background: var(--bg-main) !important;
-        }
-
-        #local-error, .gateway-view {
-            height: 100% !important;
-            margin: 0 !important;
-            padding-bottom: 0 !important;
+        #views, #local-error, .gateway-view {
             background: var(--bg-main) !important;
         }
 
@@ -215,7 +194,6 @@
         }
 
         #__engine_bar__ {
-            flex: 0 0 auto !important;
             background: var(--bg-chrome) !important;
             border-top: 1px solid var(--border-subtle) !important;
         }
@@ -372,24 +350,40 @@
         darkMediaQuery.addEventListener('change', syncSystemStatusBar);
         syncSystemStatusBar();
 
-        function resetOuterScrollIfKeyboardClosed() {
+        // ریست کردن اسکرول باقی‌مانده WebKit فقط بعد از بسته شدن کامل کیبورد
+        let maxViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+
+        function snapOuterViewportWhenKeyboardClosed() {
             const vv = window.visualViewport;
-            if (vv && vv.height < window.innerHeight - 80) return;
-            if (window.scrollY !== 0 || document.documentElement.scrollTop !== 0 || document.body.scrollTop !== 0) {
-                window.scrollTo(0, 0);
-                document.documentElement.scrollTop = 0;
-                document.body.scrollTop = 0;
+            const currentH = vv ? vv.height : window.innerHeight;
+            if (currentH > maxViewportHeight) maxViewportHeight = currentH;
+            // تا وقتی کیبورد باز است هیچ دخالتی نمی‌کنیم
+            if (currentH < maxViewportHeight - 60) return;
+
+            const offsetTop = vv ? vv.offsetTop : 0;
+            if (window.scrollY !== 0 || document.documentElement.scrollTop !== 0 || document.body.scrollTop !== 0 || offsetTop !== 0) {
+                window.scrollTo(0, 1);
+                requestAnimationFrame(() => {
+                    window.scrollTo(0, 0);
+                    document.documentElement.scrollTop = 0;
+                    document.body.scrollTop = 0;
+                });
             }
         }
 
         if (window.visualViewport) {
             window.visualViewport.addEventListener('resize', () => {
-                resetOuterScrollIfKeyboardClosed();
-                setTimeout(resetOuterScrollIfKeyboardClosed, 150);
-                setTimeout(resetOuterScrollIfKeyboardClosed, 320);
+                snapOuterViewportWhenKeyboardClosed();
+                setTimeout(snapOuterViewportWhenKeyboardClosed, 150);
+                setTimeout(snapOuterViewportWhenKeyboardClosed, 320);
             });
+            window.visualViewport.addEventListener('scroll', snapOuterViewportWhenKeyboardClosed);
         }
-        window.addEventListener('scroll', resetOuterScrollIfKeyboardClosed, { passive: true });
+        window.addEventListener('scroll', snapOuterViewportWhenKeyboardClosed, { passive: true });
+        window.addEventListener('orientationchange', () => {
+            maxViewportHeight = 0;
+            setTimeout(snapOuterViewportWhenKeyboardClosed, 300);
+        });
 
         const loadMessages = {
             idle: '',
