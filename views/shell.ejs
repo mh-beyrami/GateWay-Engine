@@ -50,10 +50,6 @@
         }
 
         html, body {
-            height: 100dvh !important;
-            max-height: 100dvh !important;
-            overflow: hidden !important;
-            overscroll-behavior: none !important;
             background-color: var(--bg-chrome) !important;
             color: var(--text-primary) !important;
         }
@@ -354,30 +350,29 @@
         darkMediaQuery.addEventListener('change', syncSystemStatusBar);
         syncSystemStatusBar();
 
-        function syncViewportWithKeyboard() {
+        function resetScrollAfterKeyboardClose() {
+            if (window.visualViewport && window.visualViewport.height < window.innerHeight - 60) return;
             window.scrollTo(0, 0);
             document.documentElement.scrollTop = 0;
             document.body.scrollTop = 0;
-            const h = window.visualViewport ? Math.round(window.visualViewport.height) : window.innerHeight;
-            document.documentElement.style.height = h + 'px';
-            document.body.style.height = h + 'px';
         }
 
         if (window.visualViewport) {
+            let lastVvHeight = window.visualViewport.height;
             window.visualViewport.addEventListener('resize', () => {
-                syncViewportWithKeyboard();
-                setTimeout(syncViewportWithKeyboard, 160);
-            });
-            window.visualViewport.addEventListener('scroll', () => {
-                if (window.scrollY !== 0 || window.visualViewport.offsetTop !== 0) {
-                    window.scrollTo(0, 0);
+                const currentHeight = window.visualViewport.height;
+                if (currentHeight > lastVvHeight + 80) {
+                    resetScrollAfterKeyboardClose();
+                    setTimeout(resetScrollAfterKeyboardClose, 140);
+                    setTimeout(resetScrollAfterKeyboardClose, 320);
                 }
+                lastVvHeight = currentHeight;
             });
         }
 
         window.addEventListener('focusout', () => {
-            setTimeout(syncViewportWithKeyboard, 100);
-            setTimeout(syncViewportWithKeyboard, 260);
+            setTimeout(resetScrollAfterKeyboardClose, 160);
+            setTimeout(resetScrollAfterKeyboardClose, 360);
         });
 
         const loadMessages = {
