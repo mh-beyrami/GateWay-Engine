@@ -6,8 +6,7 @@
     <title>نمودارنگار | ماشین‌حساب مهندسی</title>
     <link rel="stylesheet" href="/__static/css/persian-font.css">
     <link rel="stylesheet" href="/__static/css/style.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mathlive/mathlive.min.js"></script>
     <style>
         :root {
             --gc-bg: #ffffff;
@@ -182,7 +181,7 @@
 
         .gc-panel {
             flex: 0 0 auto;
-            max-height: 48%;
+            max-height: 46%;
             display: flex;
             flex-direction: column;
             background: var(--gc-panel);
@@ -215,7 +214,7 @@
         .gc-key {
             flex: 0 0 auto;
             min-width: 34px;
-            height: 28px;
+            height: 29px;
             padding: 0 8px;
             border: 1px solid var(--gc-border);
             border-radius: 6px;
@@ -242,18 +241,14 @@
         }
         .gc-row {
             display: flex;
-            flex-direction: column;
-            gap: 4px;
+            align-items: center;
+            gap: 8px;
             background: var(--gc-card);
             border: 1px solid var(--gc-border);
             border-radius: 9px;
-            padding: 6px 8px;
+            padding: 4px 8px;
+            min-height: 40px;
             direction: ltr;
-        }
-        .gc-row-main {
-            display: flex;
-            align-items: center;
-            gap: 8px;
         }
         .gc-row.invalid {
             border-color: var(--gc-invalid-border);
@@ -274,6 +269,7 @@
             font-size: 13px;
             color: var(--gc-text-sub);
             font-weight: 600;
+            flex: none;
         }
         .gc-input {
             flex: 1;
@@ -282,11 +278,36 @@
             outline: 0;
             background: transparent;
             font-family: "SF Mono", Menlo, Consolas, monospace;
-            font-size: 14px;
+            font-size: 15px;
             color: var(--gc-text);
             user-select: text;
         }
         .gc-input::placeholder { color: var(--gc-text-sub); opacity: 0.65; }
+
+        math-field.gc-mathfield {
+            flex: 1;
+            min-width: 0;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            color: var(--gc-text);
+            font-size: 16px;
+            padding: 2px 0;
+            --caret-color: var(--gc-accent);
+            --selection-background-color: var(--gc-key-active);
+            --selection-color: var(--gc-text);
+            --contains-highlight-background-color: transparent;
+            --placeholder-color: var(--gc-text-sub);
+            --placeholder-opacity: 0.55;
+        }
+        math-field.gc-mathfield:focus-within {
+            outline: none;
+        }
+        math-field.gc-mathfield::part(virtual-keyboard-toggle),
+        math-field.gc-mathfield::part(menu-toggle) {
+            display: none;
+        }
+
         .gc-del {
             border: 0;
             background: transparent;
@@ -295,18 +316,8 @@
             line-height: 1;
             cursor: pointer;
             padding: 0 4px;
+            flex: none;
         }
-        .gc-latex-preview {
-            padding: 2px 4px 1px 26px;
-            color: var(--gc-text-sub);
-            overflow-x: auto;
-            white-space: nowrap;
-            border-top: 1px dashed var(--gc-border-light);
-        }
-        .gc-latex-preview:empty { display: none; }
-        .gc-latex-preview .katex { font-size: 13px; }
-        #cover-sheet.kb-open .gc-latex-preview { display: none; }
-
         .gc-add-btn {
             flex: 0 0 auto;
             margin-top: 2px;
@@ -401,17 +412,17 @@
 
             <aside class="gc-panel">
                 <div class="gc-keypad" id="gc-keypad">
-                    <button type="button" class="gc-key" data-ins="x">x</button>
-                    <button type="button" class="gc-key" data-ins="^">^</button>
-                    <button type="button" class="gc-key" data-ins="sin(">sin</button>
-                    <button type="button" class="gc-key" data-ins="cos(">cos</button>
-                    <button type="button" class="gc-key" data-ins="tan(">tan</button>
-                    <button type="button" class="gc-key" data-ins="sqrt(">√</button>
-                    <button type="button" class="gc-key" data-ins="abs(">|x|</button>
-                    <button type="button" class="gc-key" data-ins="ln(">ln</button>
-                    <button type="button" class="gc-key" data-ins="pi">π</button>
-                    <button type="button" class="gc-key" data-ins="(">(</button>
-                    <button type="button" class="gc-key" data-ins=")">)</button>
+                    <button type="button" class="gc-key" data-tex="x" data-plain="x">x</button>
+                    <button type="button" class="gc-key" data-tex="^{#?}" data-plain="^">xⁿ</button>
+                    <button type="button" class="gc-key" data-tex="\frac{#@}{#?}" data-plain="/">a/b</button>
+                    <button type="button" class="gc-key" data-tex="\sqrt{#?}" data-plain="sqrt(">√</button>
+                    <button type="button" class="gc-key" data-tex="\left|#?\right|" data-plain="abs(">|x|</button>
+                    <button type="button" class="gc-key" data-tex="\sin\left(#?\right)" data-plain="sin(">sin</button>
+                    <button type="button" class="gc-key" data-tex="\cos\left(#?\right)" data-plain="cos(">cos</button>
+                    <button type="button" class="gc-key" data-tex="\tan\left(#?\right)" data-plain="tan(">tan</button>
+                    <button type="button" class="gc-key" data-tex="\ln\left(#?\right)" data-plain="ln(">ln</button>
+                    <button type="button" class="gc-key" data-tex="\pi" data-plain="pi">π</button>
+                    <button type="button" class="gc-key" data-tex="\left(#?\right)" data-plain="(">( )</button>
                 </div>
                 <div class="gc-expr-list" id="gc-expr-list"></div>
             </aside>
@@ -511,11 +522,11 @@
             }
 
             let equations = [
-                { expr: 'sin(x) + 0.5*cos(2*x)', visible: true, fn: null, valid: true },
-                { expr: '0.25*x^2 - 2', visible: true, fn: null, valid: true },
+                { expr: '\\sin(x) + 0.5\\cos(2x)', visible: true, fn: null, valid: true },
+                { expr: '0.25x^{2} - 2', visible: true, fn: null, valid: true },
                 { expr: '', visible: true, fn: null, valid: true }
             ];
-            let activeInput = null;
+            let activeField = null;
             let originX = 0;
             let originY = 0;
             let scale = 48;
@@ -532,8 +543,8 @@
                     coverSheet.style.top = vv.offsetTop + 'px';
                     coverSheet.style.bottom = 'auto';
                     coverSheet.style.height = vv.height + 'px';
-                    if (activeInput) {
-                        const row = activeInput.closest('.gc-row');
+                    if (activeField) {
+                        const row = activeField.closest('.gc-row');
                         if (row) row.scrollIntoView({ block: 'nearest' });
                     }
                 } else {
@@ -550,120 +561,295 @@
                 window.visualViewport.addEventListener('scroll', syncCoverWithKeyboard);
             }
 
-            function replaceFuncCall(str, name, replacer) {
-                const re = new RegExp('\\b' + name + '\\s*\\(', 'g');
-                let match;
-                while ((match = re.exec(str)) !== null) {
-                    let depth = 1;
-                    let i = match.index + match[0].length;
-                    while (i < str.length && depth > 0) {
-                        if (str[i] === '(') depth++;
-                        else if (str[i] === ')') depth--;
-                        i++;
-                    }
-                    if (depth !== 0) break;
-                    const inner = str.slice(match.index + match[0].length, i - 1);
-                    const replaced = replacer(inner);
-                    str = str.slice(0, match.index) + replaced + str.slice(i);
-                    re.lastIndex = match.index + replaced.length;
-                }
-                return str;
-            }
-
-            function replaceParenExponents(str) {
-                let idx;
-                while ((idx = str.indexOf('^(')) !== -1) {
-                    let depth = 1;
-                    let i = idx + 2;
-                    while (i < str.length && depth > 0) {
-                        if (str[i] === '(') depth++;
-                        else if (str[i] === ')') depth--;
-                        i++;
-                    }
-                    if (depth !== 0) break;
-                    const inner = str.slice(idx + 2, i - 1);
-                    str = str.slice(0, idx) + '^{' + inner + '}' + str.slice(i);
-                }
-                return str.replace(/\^([a-zA-Z0-9.]+)/g, '^{$1}');
-            }
-
-            function exprToLatex(raw) {
-                let s = String(raw || '').trim();
-                if (!s) return '';
-                s = s.replace(/^[a-zA-Z]\s*\(\s*x\s*\)\s*=/, '').replace(/^y\s*=/, '').trim();
-                if (!s) return '';
-                s = replaceFuncCall(s, 'sqrt', (inner) => `\\sqrt{${inner}}`);
-                s = replaceFuncCall(s, 'abs', (inner) => `\\left|${inner}\\right|`);
-                s = replaceFuncCall(s, 'exp', (inner) => `e^{${inner}}`);
-                s = replaceParenExponents(s);
-                s = s.replace(/(\d)\s*\*\s*(\d)/g, '$1 \\cdot $2');
-                s = s.replace(/\s*\*\s*/g, '');
-                s = s.replace(/\basin\b/g, '\\arcsin')
-                     .replace(/\bacos\b/g, '\\arccos')
-                     .replace(/\batan\b/g, '\\arctan')
-                     .replace(/\b(sin|cos|tan|cot|log|ln)\b/g, '\\$1')
-                     .replace(/\bpi\b/g, '\\pi');
-                return s;
-            }
-
-            function renderLatexPreview(el, eq, idx) {
-                if (!el) return;
-                if (typeof window.katex === 'undefined' || !eq.valid || !eq.expr.trim()) {
-                    el.innerHTML = '';
-                    return;
-                }
-                const tex = exprToLatex(eq.expr);
-                if (!tex) {
-                    el.innerHTML = '';
-                    return;
-                }
-                try {
-                    window.katex.render(`y_{${idx + 1}} = ${tex}`, el, {
-                        throwOnError: false,
-                        displayMode: false
-                    });
-                } catch {
-                    el.innerHTML = '';
-                }
-            }
-
+            // پارسر بازگشتی کامل برای پشتیبانی از LaTeX (مثل Desmos) و سینتکس معمولی
             function compileMath(raw) {
-                let s = String(raw || '').trim().toLowerCase();
-                if (!s) return { fn: null, valid: true };
-                s = s.replace(/^[a-z]\s*\(\s*x\s*\)\s*=/, '').replace(/^y\s*=/, '').trim();
-                if (!s) return { fn: null, valid: true };
-                if (/[^0-9a-z+\-*/^().,\s]/.test(s)) return { fn: null, valid: false };
+                let src = String(raw || '').trim();
+                if (!src) return { fn: null, valid: true };
 
-                s = s
-                    .replace(/(\d)([a-z(])/g, '$1*$2')
-                    .replace(/(\))([0-9a-z(])/g, '$1*$2')
-                    .replace(/\b(x|pi|e)\s*\(/g, '$1*(')
-                    .replace(/\b(x|pi|e)\s*(x|pi|e)\b/g, '$1*$2')
-                    .replace(/\bx(sin|cos|tan|cot|asin|acos|atan|sqrt|abs|log|ln|exp|pi|e)\b/g, 'x*$1');
+                src = src
+                    .replace(/\\left\s*/g, '')
+                    .replace(/\\right\s*/g, '')
+                    .replace(/\\(?:,|;|:|!|quad|qquad|space)\b/g, ' ')
+                    .replace(/\\(?:mathrm|operatorname|text)\{([^{}]+)\}/g, '$1')
+                    .replace(/\\dfrac\b/g, '\\frac')
+                    .replace(/\\tfrac\b/g, '\\frac')
+                    .replace(/\*\*/g, '^')
+                    .replace(/×/g, '*')
+                    .replace(/÷/g, '/')
+                    .replace(/−/g, '-')
+                    .replace(/π/g, '\\pi');
 
-                let prev;
-                const powRe = /(\b(?:x|pi|e)|\d+(?:\.\d+)?|\([^()]+\))\s*\^\s*(\([^()]+\)|[+-]?(?:\b(?:x|pi|e)|\d+(?:\.\d+)?))/;
-                do {
-                    prev = s;
-                    s = s.replace(powRe, 'Math.pow($1,$2)');
-                } while (s !== prev);
-                if (s.includes('^')) return { fn: null, valid: false };
+                // حذف پیشوند f(x)= یا y=
+                src = src.replace(/^[a-zA-Z]\s*\(\s*x\s*\)\s*=/, '').replace(/^y\s*=/, '').trim();
+                if (!src) return { fn: null, valid: true };
 
-                const tokens = {
-                    sin: 'Math.sin', cos: 'Math.cos', tan: 'Math.tan',
-                    cot: '(1/Math.tan)', asin: 'Math.asin', acos: 'Math.acos',
-                    atan: 'Math.atan', sqrt: 'Math.sqrt', abs: 'Math.abs',
-                    log: 'Math.log10', ln: 'Math.log', exp: 'Math.exp',
-                    pi: 'Math.PI', e: 'Math.E'
+                const FUNCS = {
+                    sin: 'Math.sin',
+                    cos: 'Math.cos',
+                    tan: 'Math.tan',
+                    cot: '(v=>1/Math.tan(v))',
+                    sec: '(v=>1/Math.cos(v))',
+                    csc: '(v=>1/Math.sin(v))',
+                    asin: 'Math.asin',
+                    arcsin: 'Math.asin',
+                    acos: 'Math.acos',
+                    arccos: 'Math.acos',
+                    atan: 'Math.atan',
+                    arctan: 'Math.atan',
+                    sinh: 'Math.sinh',
+                    cosh: 'Math.cosh',
+                    tanh: 'Math.tanh',
+                    sqrt: 'Math.sqrt',
+                    abs: 'Math.abs',
+                    ln: 'Math.log',
+                    log: 'Math.log10',
+                    exp: 'Math.exp'
                 };
 
+                const tokens = [];
+                let i = 0;
+                while (i < src.length) {
+                    const ch = src[i];
+                    if (/\s/.test(ch)) {
+                        i++;
+                        continue;
+                    }
+                    if (/[0-9.]/.test(ch)) {
+                        let num = '';
+                        let dots = 0;
+                        while (i < src.length && /[0-9.]/.test(src[i])) {
+                            if (src[i] === '.') dots++;
+                            num += src[i++];
+                        }
+                        if (dots > 1 || num === '.') return { fn: null, valid: false };
+                        tokens.push({ type: 'num', val: num });
+                        continue;
+                    }
+                    if (ch === '\\') {
+                        i++;
+                        if (i < src.length && src[i] === '|') {
+                            i++;
+                            tokens.push({ type: 'bar' });
+                            continue;
+                        }
+                        if (i < src.length && /[,;! ]/.test(src[i])) {
+                            i++;
+                            continue;
+                        }
+                        let cmd = '';
+                        while (i < src.length && /[a-zA-Z]/.test(src[i])) cmd += src[i++];
+                        if (!cmd) return { fn: null, valid: false };
+                        if (cmd === 'frac') tokens.push({ type: 'frac' });
+                        else if (cmd === 'sqrt') tokens.push({ type: 'sqrt' });
+                        else if (cmd === 'cdot' || cmd === 'times') tokens.push({ type: 'op', val: '*' });
+                        else if (cmd === 'div') tokens.push({ type: 'op', val: '/' });
+                        else if (cmd === 'pi') tokens.push({ type: 'const', val: 'Math.PI' });
+                        else if (FUNCS[cmd]) tokens.push({ type: 'func', val: FUNCS[cmd] });
+                        else return { fn: null, valid: false };
+                        continue;
+                    }
+                    if (/[a-zA-Z]/.test(ch)) {
+                        let word = '';
+                        while (i < src.length && /[a-zA-Z]/.test(src[i])) word += src[i++];
+                        if (word === 'x') {
+                            tokens.push({ type: 'var', val: 'x' });
+                        } else if (word === 'e') {
+                            tokens.push({ type: 'const', val: 'Math.E' });
+                        } else if (word === 'pi') {
+                            tokens.push({ type: 'const', val: 'Math.PI' });
+                        } else if (FUNCS[word]) {
+                            tokens.push({ type: 'func', val: FUNCS[word] });
+                        } else {
+                            // تجزیه رشته‌های به هم چسبیده مثل xsin یا xy یا ex
+                            let pos = 0;
+                            while (pos < word.length) {
+                                const rest = word.slice(pos);
+                                const fnMatch = Object.keys(FUNCS)
+                                    .sort((a, b) => b.length - a.length)
+                                    .find((k) => rest.startsWith(k));
+                                if (fnMatch) {
+                                    tokens.push({ type: 'func', val: FUNCS[fnMatch] });
+                                    pos += fnMatch.length;
+                                } else if (rest.startsWith('pi')) {
+                                    tokens.push({ type: 'const', val: 'Math.PI' });
+                                    pos += 2;
+                                } else if (rest[0] === 'x') {
+                                    tokens.push({ type: 'var', val: 'x' });
+                                    pos += 1;
+                                } else if (rest[0] === 'e') {
+                                    tokens.push({ type: 'const', val: 'Math.E' });
+                                    pos += 1;
+                                } else {
+                                    return { fn: null, valid: false };
+                                }
+                            }
+                        }
+                        continue;
+                    }
+                    if ('+-*/^'.includes(ch)) {
+                        tokens.push({ type: 'op', val: ch });
+                        i++;
+                        continue;
+                    }
+                    if ('(){}[]'.includes(ch)) {
+                        tokens.push({ type: 'paren', val: ch });
+                        i++;
+                        continue;
+                    }
+                    if (ch === '|') {
+                        tokens.push({ type: 'bar' });
+                        i++;
+                        continue;
+                    }
+                    return { fn: null, valid: false };
+                }
+
+                let idx = 0;
+                const peek = () => tokens[idx];
+                const consume = () => tokens[idx++];
+
+                function canStartFactor(t) {
+                    if (!t) return false;
+                    return (
+                        t.type === 'num' ||
+                        t.type === 'var' ||
+                        t.type === 'const' ||
+                        t.type === 'func' ||
+                        t.type === 'frac' ||
+                        t.type === 'sqrt' ||
+                        (t.type === 'paren' && (t.val === '(' || t.val === '{'))
+                    );
+                }
+
+                function parseExpression() {
+                    let left = parseTerm();
+                    while (peek() && peek().type === 'op' && (peek().val === '+' || peek().val === '-')) {
+                        const op = consume().val;
+                        const right = parseTerm();
+                        left = `(${left}${op}${right})`;
+                    }
+                    return left;
+                }
+
+                function parseTerm() {
+                    let left = parseImplicitMul();
+                    while (peek() && peek().type === 'op' && (peek().val === '*' || peek().val === '/')) {
+                        const op = consume().val;
+                        const right = parseImplicitMul();
+                        left = `(${left}${op}${right})`;
+                    }
+                    return left;
+                }
+
+                function parseImplicitMul() {
+                    let left = parseUnary();
+                    while (canStartFactor(peek())) {
+                        const right = parseUnary();
+                        left = `(${left}*${right})`;
+                    }
+                    return left;
+                }
+
+                function parseUnary() {
+                    const t = peek();
+                    if (t && t.type === 'op' && (t.val === '+' || t.val === '-')) {
+                        consume();
+                        const operand = parseUnary();
+                        return t.val === '-' ? `(-${operand})` : operand;
+                    }
+                    return parsePower();
+                }
+
+                function parsePower() {
+                    let base = parsePrimary();
+                    if (peek() && peek().type === 'op' && peek().val === '^') {
+                        consume();
+                        const exp = parseUnary();
+                        base = `Math.pow(${base},${exp})`;
+                    }
+                    return base;
+                }
+
+                function parseGroup(openChar, closeChar) {
+                    const t = consume();
+                    if (!t || t.type !== 'paren' || t.val !== openChar) {
+                        throw new Error('Expected ' + openChar);
+                    }
+                    const expr = parseExpression();
+                    const end = consume();
+                    if (!end || end.type !== 'paren' || end.val !== closeChar) {
+                        throw new Error('Expected ' + closeChar);
+                    }
+                    return expr;
+                }
+
+                function parsePrimary() {
+                    const t = peek();
+                    if (!t) throw new Error('Unexpected end');
+
+                    if (t.type === 'num' || t.type === 'var' || t.type === 'const') {
+                        consume();
+                        return t.val;
+                    }
+                    if (t.type === 'paren' && t.val === '(') {
+                        return `(${parseGroup('(', ')')})`;
+                    }
+                    if (t.type === 'paren' && t.val === '{') {
+                        return `(${parseGroup('{', '}')})`;
+                    }
+                    if (t.type === 'bar') {
+                        consume();
+                        const inner = parseExpression();
+                        const end = consume();
+                        if (!end || end.type !== 'bar') throw new Error('Unclosed |');
+                        return `Math.abs(${inner})`;
+                    }
+                    if (t.type === 'frac') {
+                        consume();
+                        const num = parseGroup('{', '}');
+                        const den = parseGroup('{', '}');
+                        return `((${num})/(${den}))`;
+                    }
+                    if (t.type === 'sqrt') {
+                        consume();
+                        if (peek() && peek().type === 'paren' && peek().val === '[') {
+                            const degree = parseGroup('[', ']');
+                            const radicand = parseGroup('{', '}');
+                            return `Math.pow(${radicand},1/(${degree}))`;
+                        }
+                        if (peek() && peek().type === 'paren' && peek().val === '{') {
+                            return `Math.sqrt(${parseGroup('{', '}')})`;
+                        }
+                        if (peek() && peek().type === 'paren' && peek().val === '(') {
+                            return `Math.sqrt(${parseGroup('(', ')')})`;
+                        }
+                        return `Math.sqrt(${parseUnary()})`;
+                    }
+                    if (t.type === 'func') {
+                        consume();
+                        let powerAfterFunc = null;
+                        if (peek() && peek().type === 'op' && peek().val === '^') {
+                            consume();
+                            powerAfterFunc = parseUnary();
+                        }
+                        let arg;
+                        if (peek() && peek().type === 'paren' && peek().val === '(') {
+                            arg = parseGroup('(', ')');
+                        } else if (peek() && peek().type === 'paren' && peek().val === '{') {
+                            arg = parseGroup('{', '}');
+                        } else {
+                            arg = parseUnary();
+                        }
+                        const call = `${t.val}(${arg})`;
+                        return powerAfterFunc ? `Math.pow(${call},${powerAfterFunc})` : call;
+                    }
+                    throw new Error('Unexpected token');
+                }
+
                 try {
-                    s = s.replace(/\b([a-z]+)\b/g, (m) => {
-                        if (m === 'x') return 'x';
-                        if (tokens[m]) return tokens[m];
-                        throw new Error('bad token');
-                    });
-                    const fn = new Function('x', `"use strict"; return (${s});`);
+                    const jsExpr = parseExpression();
+                    if (idx !== tokens.length) return { fn: null, valid: false };
+                    const fn = new Function('x', `"use strict"; return (${jsExpr});`);
                     fn(1);
                     return { fn, valid: true };
                 } catch {
@@ -836,15 +1022,78 @@
                 ctx.restore();
             }
 
+            function isMathLiveReady() {
+                return Boolean(window.customElements && window.customElements.get('math-field'));
+            }
+
+            function createEditorField(eq, row) {
+                if (isMathLiveReady()) {
+                    const mf = document.createElement('math-field');
+                    mf.className = 'gc-mathfield';
+                    mf.mathVirtualKeyboardPolicy = 'manual';
+                    mf.smartFence = true;
+                    mf.smartSuperscript = true;
+                    mf.value = eq.expr;
+                    mf.setAttribute('placeholder', 'x^2, \\sin(x), \\frac{1}{x}');
+
+                    mf.addEventListener('focusin', () => {
+                        activeField = mf;
+                        setTimeout(syncCoverWithKeyboard, 80);
+                        setTimeout(syncCoverWithKeyboard, 260);
+                    });
+                    mf.addEventListener('focusout', () => {
+                        setTimeout(syncCoverWithKeyboard, 120);
+                    });
+                    mf.addEventListener('input', () => {
+                        eq.expr = mf.value;
+                        const res = compileMath(eq.expr);
+                        eq.fn = res.fn;
+                        eq.valid = res.valid;
+                        row.classList.toggle('invalid', !eq.valid);
+                        tracePoint = null;
+                        readout.hidden = true;
+                        draw();
+                    });
+                    return mf;
+                }
+
+                // پشتیبان فوری تا زمان لود شدن MathLive یا در حالت آفلاین
+                const inp = document.createElement('input');
+                inp.type = 'text';
+                inp.className = 'gc-input';
+                inp.value = eq.expr;
+                inp.placeholder = 'x^2, sin(x), 1/x...';
+                inp.autocomplete = 'off';
+                inp.autocapitalize = 'off';
+                inp.spellcheck = false;
+
+                inp.addEventListener('focus', () => {
+                    activeField = inp;
+                    setTimeout(syncCoverWithKeyboard, 80);
+                    setTimeout(syncCoverWithKeyboard, 260);
+                });
+                inp.addEventListener('blur', () => {
+                    setTimeout(syncCoverWithKeyboard, 120);
+                });
+                inp.addEventListener('input', () => {
+                    eq.expr = inp.value;
+                    const res = compileMath(eq.expr);
+                    eq.fn = res.fn;
+                    eq.valid = res.valid;
+                    row.classList.toggle('invalid', !eq.valid);
+                    tracePoint = null;
+                    readout.hidden = true;
+                    draw();
+                });
+                return inp;
+            }
+
             function renderEquations() {
                 exprListEl.innerHTML = '';
                 equations.forEach((eq, idx) => {
                     const color = getCurveColor(idx);
                     const row = document.createElement('div');
                     row.className = 'gc-row' + (eq.valid ? '' : ' invalid');
-
-                    const rowMain = document.createElement('div');
-                    rowMain.className = 'gc-row-main';
 
                     const dot = document.createElement('button');
                     dot.type = 'button';
@@ -861,38 +1110,7 @@
                     prefix.className = 'gc-prefix';
                     prefix.textContent = `y${idx + 1}=`;
 
-                    const inp = document.createElement('input');
-                    inp.type = 'text';
-                    inp.className = 'gc-input';
-                    inp.value = eq.expr;
-                    inp.placeholder = 'tan(x), ln(x), x^3...';
-                    inp.autocomplete = 'off';
-                    inp.autocapitalize = 'off';
-                    inp.spellcheck = false;
-
-                    const preview = document.createElement('div');
-                    preview.className = 'gc-latex-preview';
-                    renderLatexPreview(preview, eq, idx);
-
-                    inp.addEventListener('focus', () => {
-                        activeInput = inp;
-                        setTimeout(syncCoverWithKeyboard, 80);
-                        setTimeout(syncCoverWithKeyboard, 260);
-                    });
-                    inp.addEventListener('blur', () => {
-                        setTimeout(syncCoverWithKeyboard, 120);
-                    });
-                    inp.addEventListener('input', () => {
-                        eq.expr = inp.value;
-                        const res = compileMath(eq.expr);
-                        eq.fn = res.fn;
-                        eq.valid = res.valid;
-                        row.classList.toggle('invalid', !eq.valid);
-                        renderLatexPreview(preview, eq, idx);
-                        tracePoint = null;
-                        readout.hidden = true;
-                        draw();
-                    });
+                    const field = createEditorField(eq, row);
 
                     const del = document.createElement('button');
                     del.type = 'button';
@@ -910,8 +1128,7 @@
                         draw();
                     });
 
-                    rowMain.append(dot, prefix, inp, del);
-                    row.append(rowMain, preview);
+                    row.append(dot, prefix, field, del);
                     exprListEl.appendChild(row);
                 });
 
@@ -928,24 +1145,35 @@
                             valid: true
                         });
                         renderEquations();
-                        exprListEl.querySelectorAll('.gc-input')[equations.length - 1]?.focus();
+                        const fields = exprListEl.querySelectorAll('.gc-mathfield, .gc-input');
+                        fields[fields.length - 1]?.focus();
                     });
                     exprListEl.appendChild(addBtn);
                 }
             }
 
             document.getElementById('gc-keypad').addEventListener('click', (e) => {
-                const key = e.target.closest('[data-ins]');
+                const key = e.target.closest('.gc-key');
                 if (!key) return;
-                const target = activeInput || exprListEl.querySelector('.gc-input');
+                const target = activeField || exprListEl.querySelector('.gc-mathfield, .gc-input');
                 if (!target) return;
-                const ins = key.dataset.ins;
-                const start = target.selectionStart ?? target.value.length;
-                const end = target.selectionEnd ?? target.value.length;
-                target.value = target.value.slice(0, start) + ins + target.value.slice(end);
-                target.focus();
-                target.setSelectionRange(start + ins.length, start + ins.length);
-                target.dispatchEvent(new Event('input'));
+
+                if (target.tagName === 'MATH-FIELD' && typeof target.executeCommand === 'function') {
+                    target.focus();
+                    target.executeCommand(['insert', key.dataset.tex, {
+                        insertionMode: 'replaceSelection',
+                        selectionMode: 'placeholder'
+                    }]);
+                    target.dispatchEvent(new Event('input', { bubbles: true }));
+                } else {
+                    const ins = key.dataset.plain || '';
+                    const start = target.selectionStart ?? target.value.length;
+                    const end = target.selectionEnd ?? target.value.length;
+                    target.value = target.value.slice(0, start) + ins + target.value.slice(end);
+                    target.focus();
+                    target.setSelectionRange(start + ins.length, start + ins.length);
+                    target.dispatchEvent(new Event('input'));
+                }
             });
 
             document.getElementById('gc-zoom-in').addEventListener('click', () => {
@@ -1068,8 +1296,13 @@
                 draw();
             });
 
+            if (window.customElements && !isMathLiveReady()) {
+                window.customElements.whenDefined('math-field').then(() => {
+                    renderEquations();
+                });
+            }
+
             window.addEventListener('resize', draw);
-            window.addEventListener('load', renderEquations);
             rebuildAll();
             renderEquations();
             requestAnimationFrame(draw);
