@@ -9,57 +9,58 @@
     <style>
         :root {
             --gc-bg: #ffffff;
-            --gc-panel: #f8fafc;
-            --gc-subpanel: #f1f5f9;
+            --gc-panel: #f4f4f5;
+            --gc-subpanel: #ececee;
             --gc-card: #ffffff;
-            --gc-border: #cbd5e1;
-            --gc-border-light: #e2e8f0;
-            --gc-text: #0f172a;
-            --gc-text-sub: #475569;
-            --gc-accent: #2563eb;
-            --gc-key-active: #dbeafe;
+            --gc-border: #d4d4d8;
+            --gc-border-light: #e4e4e7;
+            --gc-text: #18181b;
+            --gc-text-sub: #71717a;
+            --gc-accent: #4d7c2b;
+            --gc-key-active: rgba(77, 124, 43, 0.14);
             --gc-invalid-bg: #fef2f2;
             --gc-invalid-border: #ef4444;
-            --gw-bg: #f8fafc;
-            --gw-card: #ffffff;
-            --gw-card-hover: #f1f5f9;
-            --gw-border: rgba(15, 23, 42, 0.1);
-            --gw-text: #0f172a;
-            --gw-muted: #64748b;
-            --gw-accent: #2563eb;
+            --gw-bg: #ffffff;
+            --gw-card: #f4f4f5;
+            --gw-card-hover: #e4e4e7;
+            --gw-border: rgba(0, 0, 0, 0.1);
+            --gw-text: #18181b;
+            --gw-muted: #71717a;
+            --gw-accent: #4d7c2b;
+            --gw-accent-text: #ffffff;
         }
 
         @media (prefers-color-scheme: dark) {
             :root {
-                /* هماهنگ با دارک مود تلگرام */
-                --gc-bg: #0e1621;
-                --gc-panel: #17212b;
-                --gc-subpanel: #131c26;
-                --gc-card: #232e3c;
-                --gc-border: #2b394a;
-                --gc-border-light: #1f2c3a;
-                --gc-text: #f5f5f5;
-                --gc-text-sub: #7f91a4;
-                --gc-accent: #6ab2f2;
-                --gc-key-active: #2b5278;
+                /* خاکستری خنثی تلگرام وب + سبز اصلی Gateway */
+                --gc-bg: #181818;
+                --gc-panel: #212121;
+                --gc-subpanel: #1c1c1c;
+                --gc-card: #2c2c2c;
+                --gc-border: #3a3a3a;
+                --gc-border-light: #2e2e2e;
+                --gc-text: #f3f3f3;
+                --gc-text-sub: #9e9e9e;
+                --gc-accent: #c9ed9c;
+                --gc-key-active: rgba(201, 237, 156, 0.16);
                 --gc-invalid-bg: rgba(239, 68, 68, 0.14);
                 --gc-invalid-border: #f87171;
-                --gw-bg: #0e1621;
-                --gw-card: #17212b;
-                --gw-card-hover: #232e3c;
-                --gw-border: rgba(255, 255, 255, 0.08);
-                --gw-text: #f5f5f5;
-                --gw-muted: #7f91a4;
-                --gw-accent: #6ab2f2;
+                --gw-bg: #181818;
+                --gw-card: #212121;
+                --gw-card-hover: #2c2c2c;
+                --gw-border: rgba(255, 255, 255, 0.09);
+                --gw-text: #f3f3f3;
+                --gw-muted: #9e9e9e;
+                --gw-accent: #c9ed9c;
+                --gw-accent-text: #141a10;
             }
         }
 
         html, body {
-            background: var(--gc-panel) !important;
+            background-color: var(--gc-panel) !important;
             color: var(--gc-text) !important;
         }
 
-        /* پوسته نمودارنگار */
         #cover-sheet {
             position: fixed;
             inset: 0;
@@ -285,7 +286,7 @@
             cursor: pointer;
         }
 
-        /* هماهنگی صفحه شروع Gateway با تم روشن و دارک تلگرام */
+        /* صفحه شروع Gateway با پس‌زمینه خاکستری خنثی و سبز اصلی */
         .page-shell {
             background: var(--gw-bg) !important;
             color: var(--gw-text) !important;
@@ -324,7 +325,7 @@
         }
         .page-shell .search-submit {
             background: var(--gw-accent) !important;
-            color: #ffffff !important;
+            color: var(--gw-accent-text) !important;
         }
         .page-shell .shortcut {
             background: var(--gw-card) !important;
@@ -342,7 +343,6 @@
     </style>
 </head>
 <body>
-    <!-- لایه ۱: نمودارنگار ریاضی (پوشش پیش‌فرض) -->
     <div id="cover-sheet">
         <div id="cover-unlock-zone" aria-hidden="true"></div>
         <header class="gc-topbar">
@@ -382,7 +382,6 @@
         </div>
     </div>
 
-    <!-- لایه ۲: صفحه شروع واقعی Gateway (بعد از باز شدن قفل) -->
     <div class="page-shell" id="browser-home" hidden>
         <header class="topbar">
             <a class="brand" href="/__newtab?mode=browser" aria-label="Gateway">
@@ -432,7 +431,6 @@
             parent.postMessage({ type: 'STEALTH_UNLOCK' }, '*');
         }
 
-        // ۱. دابل‌تپ گوشه بالا-چپ
         let lastTap = 0;
         const unlockZone = document.getElementById('cover-unlock-zone');
         unlockZone.addEventListener('touchend', (e) => {
@@ -447,7 +445,6 @@
         }, { passive: false });
         unlockZone.addEventListener('dblclick', requestUnlock);
 
-        // ۲. سه ضربه سریع روی تیتر نمودارنگار
         let titleTaps = 0;
         let titleTimer = null;
         document.getElementById('cover-title').addEventListener('click', () => {
@@ -461,7 +458,6 @@
             }
         });
 
-        // ================= موتور رسم نمودار (Desmos-lite) =================
         (function initGraphCalc() {
             const canvas = document.getElementById('gc-canvas');
             const wrap = document.getElementById('gc-canvas-wrap');
@@ -471,7 +467,7 @@
             const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
             const lightPalette = ['#2563eb', '#dc2626', '#16a34a', '#9333ea', '#ea580c', '#0891b2'];
-            const darkPalette  = ['#6ab2f2', '#ff6b6b', '#4ade80', '#c084fc', '#fb923c', '#22d3ee'];
+            const darkPalette  = ['#c9ed9c', '#ff6b6b', '#60a5fa', '#c084fc', '#fb923c', '#22d3ee'];
 
             function getCurveColor(idx) {
                 const pal = darkQuery.matches ? darkPalette : lightPalette;
@@ -570,11 +566,11 @@
                 }
 
                 const isDark = darkQuery.matches;
-                const bgColor      = isDark ? '#0e1621' : '#ffffff';
-                const subGridColor = isDark ? '#141f2d' : '#f1f5f9';
-                const gridColor    = isDark ? '#1f2e40' : '#cbd5e1';
-                const axisColor    = isDark ? '#546b82' : '#334155';
-                const labelColor   = isDark ? '#7f91a4' : '#475569';
+                const bgColor      = isDark ? '#181818' : '#ffffff';
+                const subGridColor = isDark ? '#202020' : '#f4f4f5';
+                const gridColor    = isDark ? '#2e2e2e' : '#d4d4d8';
+                const axisColor    = isDark ? '#6b6b6b' : '#3f3f46';
+                const labelColor   = isDark ? '#9e9e9e' : '#52525b';
 
                 ctx.save();
                 ctx.scale(dpr, dpr);
@@ -587,7 +583,6 @@
                 const step = niceStep(68);
                 const subStep = step / 5;
 
-                // خطوط فرعی شبکه
                 ctx.strokeStyle = subGridColor;
                 ctx.lineWidth = 1;
                 ctx.beginPath();
@@ -608,7 +603,6 @@
                 }
                 ctx.stroke();
 
-                // خطوط اصلی شبکه
                 ctx.strokeStyle = gridColor;
                 ctx.lineWidth = 1;
                 ctx.beginPath();
@@ -624,7 +618,6 @@
                 }
                 ctx.stroke();
 
-                // محورهای X و Y
                 ctx.strokeStyle = axisColor;
                 ctx.lineWidth = 1.6;
                 ctx.beginPath();
@@ -634,7 +627,6 @@
                 ctx.lineTo(cx, h);
                 ctx.stroke();
 
-                // اعداد روی محورها
                 ctx.fillStyle = labelColor;
                 ctx.font = '11px -apple-system, BlinkMacSystemFont, monospace';
                 ctx.textAlign = 'center';
@@ -654,7 +646,6 @@
                     ctx.fillText(formatTick(y, step), tx, py);
                 }
 
-                // رسم منحنی‌ها
                 equations.forEach((eq, idx) => {
                     if (!eq.visible || !eq.fn) return;
                     ctx.strokeStyle = getCurveColor(idx);
@@ -688,7 +679,6 @@
                     ctx.stroke();
                 });
 
-                // نقطه رهگیری لمسی
                 if (tracePoint) {
                     const px = cx + tracePoint.x * scale;
                     const py = cy - tracePoint.y * scale;
@@ -785,7 +775,6 @@
                 }
             }
 
-            // کیپد سریع
             document.getElementById('gc-keypad').addEventListener('click', (e) => {
                 const key = e.target.closest('[data-ins]');
                 if (!key) return;
@@ -800,7 +789,6 @@
                 target.dispatchEvent(new Event('input'));
             });
 
-            // کنترل‌های زوم و ریست
             document.getElementById('gc-zoom-in').addEventListener('click', () => {
                 scale = Math.min(scale * 1.3, 600);
                 draw();
@@ -818,7 +806,6 @@
                 draw();
             });
 
-            // درگ و زوم لمسی و موس روی بوم
             let isDragging = false;
             let dragStartX = 0;
             let dragStartY = 0;
@@ -928,7 +915,6 @@
             requestAnimationFrame(draw);
         })();
 
-        // ================= ارتباط با پوسته Gateway =================
         window.addEventListener('keydown', (event) => {
             if ((event.ctrlKey || event.metaKey) && ['t', 'w', 'Tab'].includes(event.key)) {
                 event.preventDefault();
