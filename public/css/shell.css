@@ -8,7 +8,8 @@ body:not(.stealth-locked) #browser-shell {
     right: 0;
     left: 0;
     bottom: auto;
-    height: var(--browser-height, auto);
+    height: var(--browser-height, 100vh);
+    height: var(--browser-height, 100dvh);
     display: flex;
     flex-direction: column;
     --bar-bottom-safe: env(safe-area-inset-bottom, 0px);
