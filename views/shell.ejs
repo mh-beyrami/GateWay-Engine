@@ -15,7 +15,7 @@
     <link rel="manifest" id="app-manifest" href="">
     <title>GraphCalc</title>
     <link rel="stylesheet" href="/__static/css/persian-font.css">
-    <link rel="stylesheet" href="/__static/css/shell.css?v=viewport-edges">
+    <link rel="stylesheet" href="/__static/css/shell.css?v=standalone-screen-height">
     <link rel="stylesheet" href="/__static/css/browser-home.css">
     <link rel="stylesheet" href="/__static/css/error.css">
     <style>
@@ -267,7 +267,7 @@
     </dialog>
 
     <script type="module">
-        import { syncBrowserViewport } from '/__static/js/browser-viewport.js';
+        import { syncBrowserViewport } from '/__static/js/browser-viewport.js?v=standalone-screen-height';
 
         const browserHomePath = '/__browser-home';
         (function setupHomeScreenIcons() {
