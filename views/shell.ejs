@@ -15,7 +15,7 @@
     <link rel="manifest" id="app-manifest" href="">
     <title>GraphCalc</title>
     <link rel="stylesheet" href="/__static/css/persian-font.css">
-    <link rel="stylesheet" href="/__static/css/shell.css?v=home-content-restore">
+    <link rel="stylesheet" href="/__static/css/shell.css?v=ios-screen-bottom">
     <link rel="stylesheet" href="/__static/css/browser-home.css?v=home-content-restore">
     <link rel="stylesheet" href="/__static/css/error.css">
     <style>
@@ -267,7 +267,7 @@
     </dialog>
 
     <script type="module">
-        import { syncBrowserViewport } from '/__static/js/browser-viewport.js?v=standalone-screen-height';
+        import { syncBrowserViewport } from '/__static/js/browser-viewport.js?v=ios-screen-bottom';
 
         const browserHomePath = '/__browser-home';
         (function setupHomeScreenIcons() {
@@ -396,6 +396,18 @@
             const innerH = window.innerHeight;
             const height = vv && vv.height > 0 ? Math.round(vv.height) : innerH;
             const top = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+            const standalone = navigator.standalone === true ||
+                window.matchMedia('(display-mode: standalone)').matches;
+
+            if (standalone) {
+                document.documentElement.style.setProperty('height', screen.height + 'px', 'important');
+                document.body.style.setProperty('height', screen.height + 'px', 'important');
+                document.body.style.setProperty('bottom', 'auto', 'important');
+            } else {
+                document.documentElement.style.removeProperty('height');
+                document.body.style.removeProperty('height');
+                document.body.style.removeProperty('bottom');
+            }
 
             if (isStealthLocked) {
                 // Keep the calculator's existing keyboard and MathLive layout.
@@ -407,8 +419,6 @@
                 }
                 const view = activeTab?.view;
                 if (!view) return;
-                const standalone = navigator.standalone === true ||
-                    window.matchMedia('(display-mode: standalone)').matches;
                 if (kbOpen) {
                     view.style.setProperty('top', top + 'px', 'important');
                     view.style.setProperty('bottom', 'auto', 'important');
