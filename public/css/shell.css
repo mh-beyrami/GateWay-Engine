@@ -8,7 +8,9 @@ body:not(.stealth-locked) #browser-shell {
     flex-direction: column;
     --bar-bottom-safe: env(safe-area-inset-bottom, 0px);
 }
-body.standalone-mode:not(.stealth-locked) #browser-shell { position: fixed; }
+body.standalone-mode:not(.stealth-locked) #browser-shell:not(.keyboard-open) {
+    bottom: calc(var(--shell-bottom, 0px) - env(safe-area-inset-bottom, 0px));
+}
 #browser-shell.keyboard-open { --bar-bottom-safe: 0px; }
 
 /* مخفی‌سازی کامل پوسته مرورگر در حالت صفحه فرمول‌ها */
