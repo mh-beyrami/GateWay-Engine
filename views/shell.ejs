@@ -201,8 +201,6 @@
     </style>
 </head>
 <body class="stealth-locked">
-    <div id="stealth-panic-zone" aria-hidden="true"></div>
-
     <div id="browser-shell">
     <div id="tab-strip" role="tablist" aria-label="تب‌ها">
         <div id="tabs"></div>
@@ -373,7 +371,6 @@
         const menuCloseTg = document.getElementById('menu-close-tg');
         const menuLockCover = document.getElementById('menu-lock-cover');
         const tgViewLayer = document.getElementById('tg-view-layer');
-        const panicZone = document.getElementById('stealth-panic-zone');
 
         const tabs = [];
         let activeTab;
@@ -530,8 +527,6 @@
             syncViewportLayout();
             syncBar();
         }
-
-        panicZone.addEventListener('click', panicLockToCover);
 
         document.addEventListener('visibilitychange', () => {
             if (document.hidden && !isStealthLocked) {

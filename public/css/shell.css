@@ -18,22 +18,8 @@ body:not(.stealth-locked) #browser-shell {
 
 /* مخفی‌سازی کامل پوسته مرورگر در حالت صفحه فرمول‌ها */
 body.stealth-locked #tab-strip,
-body.stealth-locked #__engine_bar__,
-body.stealth-locked #stealth-panic-zone {
+body.stealth-locked #__engine_bar__ {
     display: none !important;
-}
-
-/* ناحیه اضطراری لبه بالای وسط صفحه (بدون تداخل با تب‌ها و دکمه سه‌نقطه) */
-#stealth-panic-zone {
-    position: fixed;
-    top: 0;
-    left: 32%;
-    width: 36%;
-    height: calc(28px + env(safe-area-inset-top));
-    z-index: 99999;
-    background: transparent;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
 }
 
 #tab-strip { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: calc(6px + env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px)); background: #151d1b; position: relative; z-index: 30; }
