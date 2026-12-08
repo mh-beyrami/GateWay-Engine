@@ -73,10 +73,8 @@
         }
 
         html.browser-mode, body.browser-mode {
-            overflow-x: hidden !important;
-            overflow-y: auto !important;
+            overflow: hidden !important;
             height: 100% !important;
-            min-height: 100% !important;
             background-color: var(--gw-bg) !important;
         }
 
@@ -392,10 +390,15 @@
         }
 
         /* صفحه شروع Gateway */
-        .page-shell {
+        #browser-home {
+            box-sizing: border-box;
             display: flex;
             flex-direction: column;
-            min-height: 100%;
+            height: 100%;
+            min-height: 0;
+            overflow-x: hidden;
+            overflow-y: auto;
+            overscroll-behavior-y: contain;
             background: var(--gw-bg) !important;
             color: var(--gw-text) !important;
         }
@@ -440,6 +443,7 @@
         }
         .page-shell #search-input {
             color: var(--gw-text) !important;
+            font-size: 16px !important;
         }
         .page-shell #search-input::placeholder {
             color: var(--gw-muted) !important;
@@ -1472,10 +1476,24 @@
                 parent.postMessage({ type: 'ENGINE_SHORTCUT', key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey, shiftKey: event.shiftKey }, '*');
             }
         });
+        const searchInput = document.getElementById('search-input');
+        if (isBrowserMode) {
+            new ResizeObserver(() => {
+                if (document.activeElement !== searchInput) return;
+                const inputRect = searchInput.getBoundingClientRect();
+                const paneRect = browserHome.getBoundingClientRect();
+                if (inputRect.bottom > paneRect.bottom - 8) {
+                    browserHome.scrollTop += inputRect.bottom - paneRect.bottom + 8;
+                } else if (inputRect.top < paneRect.top + 8) {
+                    browserHome.scrollTop += inputRect.top - paneRect.top - 8;
+                }
+            }).observe(browserHome);
+        }
         document.getElementById('search-form').addEventListener('submit', (event) => {
             event.preventDefault();
-            const input = document.getElementById('search-input');
-            parent.postMessage({ type: 'ENGINE_NAV', target: input.value }, '*');
+            if (!searchInput.value.trim()) return;
+            searchInput.blur();
+            parent.postMessage({ type: 'ENGINE_NAV', target: searchInput.value }, '*');
         });
         document.querySelectorAll('[data-target]').forEach((button) => {
             button.addEventListener('click', () => parent.postMessage({ type: 'ENGINE_NAV', target: button.dataset.target }, '*'));

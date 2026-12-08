@@ -55,7 +55,6 @@
         html, body {
             width: 100%;
             height: 100%;
-            height: 100dvh;
             margin: 0 !important;
             padding: 0 !important;
             overflow: hidden !important;
@@ -63,6 +62,8 @@
             background-color: var(--bg-chrome) !important;
             color: var(--text-primary) !important;
         }
+
+        body.stealth-locked { height: 100dvh; }
 
         body.stealth-locked #tab-strip,
         body.stealth-locked #__engine_bar__ {
@@ -129,37 +130,17 @@
 
         #views, #local-error, .gateway-view {
             background: var(--bg-main) !important;
-            padding-bottom: 0 !important;
             margin-bottom: 0 !important;
         }
+        #local-error, .gateway-view { padding-bottom: 0 !important; }
 
         #tg-view-layer {
-            position: fixed !important;
-            left: 0 !important;
-            right: 0 !important;
-            bottom: 0;
-            width: 100% !important;
             background: var(--bg-chrome) !important;
-            padding-bottom: 0 !important;
-            margin: 0 !important;
-            z-index: 25;
-        }
-        #tg-view-layer[hidden] {
-            display: none !important;
-        }
-        #tg-view-layer iframe {
-            width: 100% !important;
-            height: 100% !important;
-            border: 0 !important;
-            display: block !important;
         }
 
         #__engine_bar__ {
             background: var(--bg-chrome) !important;
             border-top: 1px solid var(--border-subtle) !important;
-            bottom: 0 !important;
-            padding-bottom: env(safe-area-inset-bottom, 0px) !important;
-            margin-bottom: 0 !important;
             z-index: 30;
         }
         #__engine_bar__ button {
@@ -353,7 +334,6 @@
         const metaThemeColor = document.getElementById('meta-theme-color');
         const darkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
-        const tabStrip = document.getElementById('tab-strip');
         const input = document.getElementById('engine-input');
         const engineBar = document.getElementById('__engine_bar__');
         const tabsContainer = document.getElementById('tabs');
@@ -391,89 +371,75 @@
 
         function syncViewportLayout() {
             const vv = window.visualViewport;
-            const fullH = window.innerHeight;
-            const vvH = vv ? Math.round(vv.height) : fullH;
-            const vvTop = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
-            const kbOpen = vvH < fullH - 80;
+            const innerH = window.innerHeight;
+            const height = vv && vv.height > 0 ? Math.round(vv.height) : innerH;
+            const top = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
 
-            if (window.scrollY > 0 || document.documentElement.scrollTop > 0 || document.body.scrollTop > 0) {
-                window.scrollTo(0, 0);
-                document.documentElement.scrollTop = 0;
-                document.body.scrollTop = 0;
-            }
-
-            if (isStealthLocked && activeTab && activeTab.view) {
+            if (isStealthLocked) {
+                // Keep the calculator's existing keyboard and MathLive layout.
+                const kbOpen = height < innerH - 80;
+                if (window.scrollY > 0 || document.documentElement.scrollTop > 0 || document.body.scrollTop > 0) {
+                    window.scrollTo(0, 0);
+                    document.documentElement.scrollTop = 0;
+                    document.body.scrollTop = 0;
+                }
+                const view = activeTab?.view;
+                if (!view) return;
                 if (kbOpen) {
-                    activeTab.view.style.setProperty('top', vvTop + 'px', 'important');
-                    activeTab.view.style.setProperty('bottom', 'auto', 'important');
-                    activeTab.view.style.setProperty('height', vvH + 'px', 'important');
+                    view.style.setProperty('top', top + 'px', 'important');
+                    view.style.setProperty('bottom', 'auto', 'important');
+                    view.style.setProperty('height', height + 'px', 'important');
                 } else {
-                    activeTab.view.style.removeProperty('top');
-                    activeTab.view.style.removeProperty('bottom');
-                    activeTab.view.style.removeProperty('height');
+                    clearCalculatorViewport(view);
                 }
-                try {
-                    activeTab.view.contentWindow?.postMessage({
-                        type: 'ENGINE_VIEWPORT',
-                        height: vvH,
-                        offsetTop: vvTop,
-                        kbOpen
-                    }, location.origin);
-                } catch {}
+                view.contentWindow?.postMessage({
+                    type: 'ENGINE_VIEWPORT', height, offsetTop: top, kbOpen
+                }, location.origin);
                 return;
             }
 
-            if (isTgActive && !tgViewLayer.hidden) {
-                const stripH = tabStrip ? Math.round(tabStrip.getBoundingClientRect().height) : 0;
-                const topPx = vvTop + stripH;
-                const availH = Math.max(120, vvH - stripH);
-                if (tabStrip) {
-                    tabStrip.style.setProperty('position', 'fixed', 'important');
-                    tabStrip.style.setProperty('top', vvTop + 'px', 'important');
-                    tabStrip.style.setProperty('left', '0px', 'important');
-                    tabStrip.style.setProperty('right', '0px', 'important');
-                }
-                tgViewLayer.style.setProperty('top', topPx + 'px', 'important');
-                tgViewLayer.style.setProperty('bottom', 'auto', 'important');
-                tgViewLayer.style.setProperty('height', availH + 'px', 'important');
-                return;
-            } else {
-                if (tabStrip) {
-                    tabStrip.style.removeProperty('position');
-                    tabStrip.style.removeProperty('top');
-                    tabStrip.style.removeProperty('left');
-                    tabStrip.style.removeProperty('right');
-                }
-                tgViewLayer.style.removeProperty('top');
-                tgViewLayer.style.removeProperty('bottom');
-                tgViewLayer.style.removeProperty('height');
-            }
-
-            if (!isStealthLocked && !isTgActive) {
-                if (kbOpen && engineBar.style.display !== 'none') {
-                    const bottomOffset = Math.max(0, fullH - (vvTop + vvH));
-                    engineBar.style.setProperty('bottom', bottomOffset + 'px', 'important');
-                } else {
-                    engineBar.style.removeProperty('bottom');
-                }
-                try {
-                    activeTab?.view?.contentWindow?.postMessage({
-                        type: 'ENGINE_VIEWPORT',
-                        height: vvH,
-                        offsetTop: vvTop,
-                        kbOpen
-                    }, location.origin);
-                } catch {}
-            }
+            // The shell is the only layout sized to the visual viewport. The
+            // tab strip, footer and both iframes then fit in its normal flow.
+            const layoutHeight = Math.max(innerH, document.documentElement.clientHeight);
+            const keyboardOpen = !!vv && vv.scale === 1 && height < layoutHeight - 80;
+            const shell = document.body;
+            shell.style.setProperty('--viewport-top', top + 'px');
+            shell.style.setProperty('--viewport-height', height + 'px');
+            shell.classList.toggle('keyboard-open', keyboardOpen);
         }
 
-        if (window.visualViewport) {
-            window.visualViewport.addEventListener('resize', syncViewportLayout);
-            window.visualViewport.addEventListener('scroll', syncViewportLayout);
+        function clearCalculatorViewport(view) {
+            view.style.removeProperty('top');
+            view.style.removeProperty('bottom');
+            view.style.removeProperty('height');
         }
-        window.addEventListener('scroll', () => {
-            if (window.scrollY > 0) window.scrollTo(0, 0);
-        }, { passive: true });
+
+        let viewportFrame = null;
+        let viewportSettleTimer;
+        function queueViewportLayout() {
+            if (viewportFrame !== null) return;
+            viewportFrame = requestAnimationFrame(() => {
+                viewportFrame = null;
+                syncViewportLayout();
+            });
+        }
+
+        function settleViewportLayout() {
+            queueViewportLayout();
+            clearTimeout(viewportSettleTimer);
+            // WebKit can report the old geometry during keyboard animation.
+            viewportSettleTimer = setTimeout(queueViewportLayout, 350);
+        }
+
+        window.visualViewport?.addEventListener('resize', queueViewportLayout);
+        window.visualViewport?.addEventListener('scroll', queueViewportLayout);
+        window.addEventListener('resize', settleViewportLayout);
+        window.addEventListener('pageshow', settleViewportLayout);
+        window.addEventListener('focus', settleViewportLayout);
+        window.addEventListener('blur', settleViewportLayout);
+        window.addEventListener('scroll', queueViewportLayout, { passive: true });
+        document.addEventListener('focusin', settleViewportLayout);
+        document.addEventListener('focusout', settleViewportLayout);
 
         const loadMessages = {
             idle: '',
@@ -500,6 +466,7 @@
             document.body.classList.remove('stealth-locked');
             document.title = 'Gateway Engine Core';
             syncSystemStatusBar();
+            for (const tab of tabs) clearCalculatorViewport(tab.view);
             if (activeTab && !activeTab.url) {
                 activeTab.view.src = '/__newtab?mode=browser';
             }
@@ -652,12 +619,13 @@
         }
 
         function renderFeedback() {
-            if (isStealthLocked || isTgActive) {
-                engineBar.style.display = 'none';
-                return;
-            }
-            const { load, issue, url } = activeTab;
-            engineBar.style.display = url || load.status !== 'idle' ? 'flex' : 'none';
+            const showBar = !isStealthLocked && !isTgActive &&
+                Boolean(activeTab.url || activeTab.load.status !== 'idle');
+            document.body.classList.toggle('has-engine-bar', showBar);
+            engineBar.style.display = showBar ? 'flex' : 'none';
+            if (isStealthLocked || isTgActive) return;
+
+            const { load, issue } = activeTab;
             engineBar.classList.toggle('has-load-feedback', load.status !== 'idle');
             loadFeedback.dataset.state = load.status;
             loadFeedback.style.setProperty('--load-offset', load.startedAt ? `-${Math.floor(performance.now() - load.startedAt)}ms` : '0ms');
@@ -857,7 +825,10 @@
 
         document.getElementById('engine-form').addEventListener('submit', (e) => {
             e.preventDefault();
-            if (input.value.trim()) navigateTo(input.value);
+            const target = input.value.trim();
+            if (!target) return;
+            input.blur();
+            navigateTo(target);
         });
 
         document.getElementById('back-button').addEventListener('click', () => {
