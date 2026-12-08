@@ -15,7 +15,7 @@
     <link rel="manifest" id="app-manifest" href="">
     <title>GraphCalc</title>
     <link rel="stylesheet" href="/__static/css/persian-font.css">
-    <link rel="stylesheet" href="/__static/css/shell.css">
+    <link rel="stylesheet" href="/__static/css/shell.css?v=ios-footer-2">
     <link rel="stylesheet" href="/__static/css/error.css">
     <style>
         :root {
@@ -192,6 +192,7 @@
 <body class="stealth-locked">
     <div id="stealth-panic-zone" aria-hidden="true"></div>
 
+    <div id="browser-shell">
     <div id="tab-strip" role="tablist" aria-label="تب‌ها">
         <div id="tabs"></div>
         <button id="new-tab-button" type="button" aria-label="تب جدید" title="تب جدید (Ctrl+T)">+</button>
@@ -241,6 +242,8 @@
             <span class="load-track" aria-hidden="true"><span class="load-fill"></span></span>
         </div>
     </div>
+
+    </div><!-- #browser-shell -->
 
     <dialog id="link-actions" dir="rtl" aria-labelledby="link-actions-title">
         <h2 id="link-actions-title">گزینه‌های لینک</h2>
@@ -336,6 +339,8 @@
 
         const input = document.getElementById('engine-input');
         const engineBar = document.getElementById('__engine_bar__');
+        const browserShell = document.getElementById('browser-shell');
+        const standaloneMode = window.matchMedia('(display-mode: standalone)');
         const tabsContainer = document.getElementById('tabs');
         const views = document.getElementById('views');
         const localError = document.getElementById('local-error');
@@ -398,14 +403,19 @@
                 return;
             }
 
-            // The shell is the only layout sized to the visual viewport. The
-            // tab strip, footer and both iframes then fit in its normal flow.
-            const layoutHeight = Math.max(innerH, document.documentElement.clientHeight);
-            const keyboardOpen = !!vv && vv.scale === 1 && height < layoutHeight - 80;
-            const shell = document.body;
-            shell.style.setProperty('--viewport-top', top + 'px');
-            shell.style.setProperty('--viewport-height', height + 'px');
-            shell.classList.toggle('keyboard-open', keyboardOpen);
+            // In Home Screen mode, the fixed layout already reaches the bottom.
+            // Only follow VisualViewport there when the keyboard is covering it.
+            const bounds = document.body.getBoundingClientRect();
+            const usableViewport = vv && vv.height > 0 && Math.abs(vv.scale - 1) < 0.01;
+            const keyboardOpen = Boolean(usableViewport && bounds.height - vv.height > 80);
+            const isStandalone = standaloneMode.matches || navigator.standalone === true;
+            const fitVisualViewport = usableViewport && (keyboardOpen || !isStandalone);
+            const start = fitVisualViewport ? Math.max(0, top - bounds.top) : 0;
+            const end = fitVisualViewport ? Math.max(0, bounds.bottom - top - height) : 0;
+
+            browserShell.style.setProperty('--shell-top', start + 'px');
+            browserShell.style.setProperty('--shell-bottom', end + 'px');
+            browserShell.classList.toggle('keyboard-open', keyboardOpen);
         }
 
         function clearCalculatorViewport(view) {
@@ -621,7 +631,7 @@
         function renderFeedback() {
             const showBar = !isStealthLocked && !isTgActive &&
                 Boolean(activeTab.url || activeTab.load.status !== 'idle');
-            document.body.classList.toggle('has-engine-bar', showBar);
+            browserShell.classList.toggle('telegram-active', isTgActive);
             engineBar.style.display = showBar ? 'flex' : 'none';
             if (isStealthLocked || isTgActive) return;
 

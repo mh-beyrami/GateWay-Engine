@@ -75,6 +75,7 @@
         html.browser-mode, body.browser-mode {
             overflow: hidden !important;
             height: 100% !important;
+            min-height: 0 !important;
             background-color: var(--gw-bg) !important;
         }
 
@@ -392,31 +393,33 @@
         /* صفحه شروع Gateway */
         #browser-home {
             box-sizing: border-box;
-            display: flex;
-            flex-direction: column;
+            display: grid;
+            grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
             height: 100%;
             min-height: 0;
-            overflow-x: hidden;
-            overflow-y: auto;
-            overscroll-behavior-y: contain;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
             background: var(--gw-bg) !important;
             color: var(--gw-text) !important;
         }
         .page-shell[hidden] {
             display: none !important;
         }
-        .page-shell .ntp-container {
-            flex: 1 0 auto;
+        #browser-home .browser-home-scroll {
+            min-height: 0;
+            overflow-x: hidden;
+            overflow-y: auto;
+            overscroll-behavior-y: contain;
         }
         .page-shell .topbar {
-            flex: 0 0 auto;
             color: var(--gw-muted) !important;
             border-color: var(--gw-border) !important;
         }
-        .page-shell .footer {
-            flex: 0 0 auto;
+        #browser-home .footer {
             position: static !important;
-            margin-top: auto !important;
+            margin-block: 0 !important;
+            padding-block-end: max(12px, env(safe-area-inset-bottom, 0px));
             color: var(--gw-muted) !important;
             border-color: var(--gw-border) !important;
         }
@@ -511,6 +514,7 @@
     </div>
 
     <div class="page-shell" id="browser-home" hidden>
+        <div class="browser-home-scroll">
         <header class="topbar">
             <a class="brand" href="/__newtab?mode=browser" aria-label="Gateway">
                 <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M7 22V10.5L16 5l9 5.5V22l-9 5-9-5Z" stroke="currentColor" stroke-width="1.7"/><path d="m12 18 4-4 4 4M16 14v9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -538,6 +542,7 @@
                 <button class="shortcut" data-target="https://www.youtube.com/" type="button"><span class="shortcut-icon shortcut-video"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="18" height="12" rx="4" stroke="currentColor" stroke-width="1.6"/><path d="m10 9.5 4.5 2.5-4.5 2.5v-5Z" fill="currentColor"/></svg></span><span>یوتیوب<small>YouTube</small></span><b>↗</b></button>
             </div>
         </main>
+        </div><!-- .browser-home-scroll -->
         <footer class="footer"><span dir="ltr">GATEWAY ENGINE <i> / </i> WEB EXPLORER</span><span>یه جای تازه برای شروع <span class="footer-star">✳</span></span></footer>
     </div>
 
@@ -1477,17 +1482,18 @@
             }
         });
         const searchInput = document.getElementById('search-input');
-        if (isBrowserMode) {
+        if (isBrowserMode && 'ResizeObserver' in window) {
+            const searchPane = browserHome.querySelector('.browser-home-scroll');
             new ResizeObserver(() => {
                 if (document.activeElement !== searchInput) return;
                 const inputRect = searchInput.getBoundingClientRect();
-                const paneRect = browserHome.getBoundingClientRect();
+                const paneRect = searchPane.getBoundingClientRect();
                 if (inputRect.bottom > paneRect.bottom - 8) {
-                    browserHome.scrollTop += inputRect.bottom - paneRect.bottom + 8;
+                    searchPane.scrollTop += inputRect.bottom - paneRect.bottom + 8;
                 } else if (inputRect.top < paneRect.top + 8) {
-                    browserHome.scrollTop += inputRect.top - paneRect.top - 8;
+                    searchPane.scrollTop += inputRect.top - paneRect.top - 8;
                 }
-            }).observe(browserHome);
+            }).observe(searchPane);
         }
         document.getElementById('search-form').addEventListener('submit', (event) => {
             event.preventDefault();
