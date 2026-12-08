@@ -41,8 +41,6 @@ body.stealth-locked #__engine_bar__ {
 #more-menu button { width: 100%; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; color: #e7eee7; font: 13px 'Gateway Vazirmatn', system-ui, sans-serif; display: flex; align-items: center; gap: 10px; cursor: pointer; text-align: right; }
 #more-menu button:hover { background: #c9ed9c1a; color: #d0edae; }
 #more-menu button svg { width: 17px; height: 17px; flex: none; color: #abd87c; }
-#more-menu #menu-close-tg { color: #f2b8b5; }
-#more-menu #menu-close-tg svg { color: #f2b8b5; }
 
 #views { position: relative; flex: 1 1 0px; min-height: 0; }
 body:not(.stealth-locked) #views { overflow: hidden; }
