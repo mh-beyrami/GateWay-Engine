@@ -33,7 +33,6 @@
 
         @media (prefers-color-scheme: dark) {
             :root {
-                /* خاکستری خنثی هماهنگ با تلگرام وب + رنگ سبز اصلی Gateway */
                 --bg-main: #181818;
                 --bg-chrome: #212121;
                 --bg-surface: #2c2c2c;
@@ -51,6 +50,10 @@
         }
 
         html, body {
+            height: 100dvh !important;
+            max-height: 100dvh !important;
+            overflow: hidden !important;
+            overscroll-behavior: none !important;
             background-color: var(--bg-chrome) !important;
             color: var(--text-primary) !important;
         }
@@ -350,6 +353,32 @@
 
         darkMediaQuery.addEventListener('change', syncSystemStatusBar);
         syncSystemStatusBar();
+
+        function syncViewportWithKeyboard() {
+            window.scrollTo(0, 0);
+            document.documentElement.scrollTop = 0;
+            document.body.scrollTop = 0;
+            const h = window.visualViewport ? Math.round(window.visualViewport.height) : window.innerHeight;
+            document.documentElement.style.height = h + 'px';
+            document.body.style.height = h + 'px';
+        }
+
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', () => {
+                syncViewportWithKeyboard();
+                setTimeout(syncViewportWithKeyboard, 160);
+            });
+            window.visualViewport.addEventListener('scroll', () => {
+                if (window.scrollY !== 0 || window.visualViewport.offsetTop !== 0) {
+                    window.scrollTo(0, 0);
+                }
+            });
+        }
+
+        window.addEventListener('focusout', () => {
+            setTimeout(syncViewportWithKeyboard, 100);
+            setTimeout(syncViewportWithKeyboard, 260);
+        });
 
         const loadMessages = {
             idle: '',
