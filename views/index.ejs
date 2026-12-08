@@ -67,10 +67,7 @@
             width: 100% !important;
             height: 100vh !important;
             height: 100lvh !important;
-            min-height: 100vh !important;
-            min-height: 100lvh !important;
-            overflow-x: hidden !important;
-            overflow-y: auto !important;
+            overflow: hidden !important;
             overscroll-behavior: none !important;
             background-color: var(--gc-panel) !important;
             color: var(--gc-text) !important;
@@ -78,6 +75,7 @@
 
         html.browser-mode, body.browser-mode {
             overflow: auto !important;
+            height: auto !important;
             min-height: 100% !important;
         }
 
@@ -98,7 +96,6 @@
             background: var(--gc-bg);
             color: var(--gc-text);
             font-family: 'Gateway Vazirmatn', -apple-system, BlinkMacSystemFont, Tahoma, sans-serif;
-            user-select: none;
             -webkit-tap-highlight-color: transparent;
             overflow: hidden;
         }
@@ -122,6 +119,7 @@
             padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
             background: var(--gc-panel);
             border-bottom: 1px solid var(--gc-border-light);
+            user-select: none;
         }
         .gc-brand {
             display: flex;
@@ -177,14 +175,15 @@
         .gc-canvas-wrap {
             position: relative;
             flex: 1 1 56%;
-            min-height: 180px;
+            min-height: 150px;
             background: var(--gc-bg);
             overflow: hidden;
             touch-action: none;
+            user-select: none;
         }
         #cover-sheet.kb-open .gc-canvas-wrap {
             flex: 1 1 auto;
-            min-height: 60px;
+            min-height: 45px;
         }
 
         #gc-canvas {
@@ -219,7 +218,7 @@
             padding-bottom: 0 !important;
         }
         #cover-sheet.kb-open .gc-panel {
-            max-height: 58%;
+            max-height: 62%;
         }
 
         @media (min-width: 768px) {
@@ -241,6 +240,7 @@
             background: var(--gc-subpanel);
             border-bottom: 1px solid var(--gc-border-light);
             direction: ltr;
+            user-select: none;
         }
         .gc-key {
             flex: 0 0 auto;
@@ -264,7 +264,7 @@
             flex: 1 1 auto;
             min-height: 0;
             overflow-y: auto;
-            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
             margin: 0 !important;
             padding: 8px 10px 6px !important;
             display: flex;
@@ -281,7 +281,6 @@
             padding: 5px 8px;
             min-height: 42px;
             direction: ltr;
-            cursor: text;
         }
         .gc-row.invalid {
             border-color: var(--gc-invalid-border);
@@ -303,6 +302,7 @@
             color: var(--gc-text-sub);
             flex: none;
             letter-spacing: 0.01em;
+            user-select: none;
         }
         .gc-prefix i {
             font-family: 'KaTeX_Math', 'Latin Modern Math', 'Times New Roman', serif;
@@ -312,8 +312,18 @@
             font-size: 11px;
             font-style: normal;
         }
-        .gc-input {
+
+        .gc-field-box {
+            position: relative;
             flex: 1;
+            min-width: 0;
+            min-height: 30px;
+            display: flex;
+            align-items: center;
+        }
+
+        .gc-input {
+            width: 100%;
             min-width: 0;
             border: 0;
             outline: 0;
@@ -331,7 +341,7 @@
         }
 
         math-field.gc-mathfield {
-            flex: 1;
+            width: 100%;
             min-width: 0;
             border: 0;
             outline: 0;
@@ -342,7 +352,6 @@
             padding: 2px 0;
             -webkit-user-select: text;
             user-select: text;
-            touch-action: manipulation;
             --caret-color: var(--gc-accent);
             --selection-background-color: var(--gc-key-active);
             --selection-color: var(--gc-text);
@@ -567,17 +576,15 @@
 
         let lastTap = 0;
         const unlockZone = document.getElementById('cover-unlock-zone');
-        unlockZone.addEventListener('touchend', (e) => {
-            e.preventDefault();
+        unlockZone.addEventListener('click', () => {
             const now = Date.now();
-            if (now - lastTap < 380) {
+            if (now - lastTap < 400) {
                 lastTap = 0;
                 requestUnlock();
             } else {
                 lastTap = now;
             }
-        }, { passive: false });
-        unlockZone.addEventListener('dblclick', requestUnlock);
+        });
 
         let titleTaps = 0;
         let titleTimer = null;
@@ -626,183 +633,47 @@
                 }
             }
 
-            function getMathSink(mf) {
-                if (!mf || !mf.shadowRoot) return null;
-                return mf.shadowRoot.querySelector('[part="keyboard-sink"], [contenteditable], textarea, input');
-            }
-
-            function patchMathFieldSink(mf) {
-                if (!mf) return null;
-                mf.style.webkitUserSelect = 'text';
-                mf.style.userSelect = 'text';
-                mf.setAttribute('inputmode', 'text');
-                const sink = getMathSink(mf);
+            function enableNativeKeyboard(mf) {
+                if (!mf || !mf.shadowRoot) return;
+                const sink = mf.shadowRoot.querySelector('[part="keyboard-sink"], [contenteditable], textarea, input');
                 if (sink) {
-                    if (sink.getAttribute('inputmode') !== 'text') {
-                        sink.setAttribute('inputmode', 'text');
-                    }
+                    sink.setAttribute('inputmode', 'text');
                     try { sink.inputMode = 'text'; } catch {}
-                    if (sink.hasAttribute('readonly')) {
-                        sink.removeAttribute('readonly');
-                    }
-                    sink.style.webkitUserSelect = 'text';
-                    sink.style.userSelect = 'text';
-                }
-                return sink;
-            }
-
-            function enableNativeKeyboardOnMathField(mf) {
-                patchMathFieldSink(mf);
-                if (mf.shadowRoot && !mf._sinkObserver) {
-                    const obs = new MutationObserver(() => patchMathFieldSink(mf));
-                    obs.observe(mf.shadowRoot, {
-                        subtree: true,
-                        attributes: true,
-                        attributeFilter: ['inputmode', 'readonly', 'contenteditable']
-                    });
-                    mf._sinkObserver = obs;
+                    sink.removeAttribute('readonly');
                 }
             }
 
-            function focusFieldForKeyboard(field) {
-                if (!field) return;
-                activeField = field;
-                if (field.tagName === 'MATH-FIELD') {
-                    enableNativeKeyboardOnMathField(field);
-                    field.focus();
-                    const sink = patchMathFieldSink(field);
-                    if (sink && document.activeElement !== field) {
-                        sink.focus({ preventScroll: true });
-                    }
-                    setTimeout(() => patchMathFieldSink(field), 30);
-                } else {
-                    field.focus({ preventScroll: true });
-                }
-            }
-
-            function autoScrollExprList(smooth = true) {
+            function autoScrollExprList() {
                 requestAnimationFrame(() => {
-                    exprListEl.scrollTo({
-                        top: exprListEl.scrollHeight,
-                        behavior: smooth ? 'smooth' : 'auto'
-                    });
+                    exprListEl.scrollTop = exprListEl.scrollHeight;
                 });
             }
 
-            function getEffectiveViewport() {
-                let pvv = null;
-                try {
-                    if (window.parent && window.parent !== window && window.parent.visualViewport) {
-                        pvv = {
-                            height: window.parent.visualViewport.height,
-                            offsetTop: window.parent.visualViewport.offsetTop,
-                            fullHeight: window.parent.innerHeight
-                        };
-                    }
-                } catch {}
-
-                const src = parentViewportState || pvv;
-                if (src) {
-                    const kbOpen = typeof src.kbOpen === 'boolean'
-                        ? src.kbOpen
-                        : src.height < (src.fullHeight || window.innerHeight) - 80;
-                    return {
-                        height: src.height,
-                        offsetTop: src.offsetTop || 0,
-                        kbOpen
-                    };
-                }
-
-                const vv = window.visualViewport;
-                const fullH = window.innerHeight;
-                if (vv) {
-                    return {
-                        height: vv.height,
-                        offsetTop: vv.offsetTop,
-                        kbOpen: vv.height < fullH - 80
-                    };
-                }
-                return { height: fullH, offsetTop: 0, kbOpen: false };
-            }
-
-            let innerGuardRaf = null;
-            function autoScrollViewportDown() {
-                const eff = getEffectiveViewport();
-                if (eff.kbOpen) {
-                    window.scrollTo(0, 0);
-                    document.documentElement.scrollTop = 0;
-                    document.body.scrollTop = 0;
-                    return;
-                }
-
-                const vv = window.visualViewport;
-                const lifted =
-                    window.scrollY > 0 ||
-                    document.documentElement.scrollTop > 0 ||
-                    document.body.scrollTop > 0 ||
-                    (vv && vv.offsetTop > 0);
-
-                if (lifted) {
-                    window.scrollTo(0, 1);
-                    window.scrollTo(0, 0);
-                    document.documentElement.scrollTop = 0;
-                    document.body.scrollTop = 0;
-                    parent.postMessage({ type: 'ENGINE_RESET_SCROLL' }, '*');
-
-                    if (!innerGuardRaf) {
-                        let ticks = 0;
-                        const pullDown = () => {
-                            ticks++;
-                            if (
-                                window.scrollY > 0 ||
-                                document.documentElement.scrollTop > 0 ||
-                                document.body.scrollTop > 0 ||
-                                (window.visualViewport && window.visualViewport.offsetTop > 0)
-                            ) {
-                                window.scrollTo(0, 1);
-                                window.scrollTo(0, 0);
-                                document.documentElement.scrollTop = 0;
-                                document.body.scrollTop = 0;
-                                parent.postMessage({ type: 'ENGINE_RESET_SCROLL' }, '*');
-                            }
-                            if (ticks < 18) {
-                                innerGuardRaf = requestAnimationFrame(pullDown);
-                            } else {
-                                innerGuardRaf = null;
-                            }
-                        };
-                        innerGuardRaf = requestAnimationFrame(pullDown);
-                    }
-                }
-            }
-
-            function syncCoverWithKeyboard() {
+            function syncCoverViewport() {
                 if (coverSheet.hidden) return;
-                const eff = getEffectiveViewport();
-                coverSheet.classList.toggle('kb-open', eff.kbOpen);
+                const vv = window.visualViewport;
+                const src = parentViewportState || (vv ? {
+                    height: Math.round(vv.height),
+                    kbOpen: vv.height < window.innerHeight - 80
+                } : null);
 
-                if (eff.kbOpen) {
-                    const h = Math.round(eff.height);
+                if (src && src.kbOpen) {
+                    const h = src.height + 'px';
+                    coverSheet.classList.add('kb-open');
                     coverSheet.style.setProperty('top', '0px', 'important');
                     coverSheet.style.setProperty('bottom', 'auto', 'important');
-                    coverSheet.style.setProperty('height', h + 'px', 'important');
-                    coverSheet.style.setProperty('min-height', h + 'px', 'important');
-                    window.scrollTo(0, 0);
+                    coverSheet.style.setProperty('height', h, 'important');
                     if (activeField) {
                         const row = activeField.closest('.gc-row');
-                        if (row) {
-                            requestAnimationFrame(() => {
-                                row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-                            });
-                        }
+                        if (row) row.scrollIntoView({ block: 'nearest' });
                     }
                 } else {
+                    coverSheet.classList.remove('kb-open');
                     coverSheet.style.removeProperty('top');
                     coverSheet.style.removeProperty('bottom');
                     coverSheet.style.removeProperty('height');
-                    coverSheet.style.removeProperty('min-height');
-                    autoScrollViewportDown();
                 }
+                if (window.scrollY > 0) window.scrollTo(0, 0);
                 requestAnimationFrame(draw);
             }
 
@@ -810,26 +681,18 @@
                 if (e.data && e.data.type === 'ENGINE_VIEWPORT') {
                     parentViewportState = {
                         height: e.data.height,
-                        offsetTop: e.data.offsetTop || 0,
                         kbOpen: Boolean(e.data.kbOpen)
                     };
-                    syncCoverWithKeyboard();
+                    syncCoverViewport();
                 }
             });
 
             if (window.visualViewport) {
-                window.visualViewport.addEventListener('resize', () => {
-                    syncCoverWithKeyboard();
-                    setTimeout(syncCoverWithKeyboard, 50);
-                    setTimeout(syncCoverWithKeyboard, 180);
-                });
-                window.visualViewport.addEventListener('scroll', syncCoverWithKeyboard);
+                window.visualViewport.addEventListener('resize', syncCoverViewport);
+                window.visualViewport.addEventListener('scroll', syncCoverViewport);
             }
-            window.addEventListener('scroll', autoScrollViewportDown, { passive: true });
-            document.addEventListener('scroll', autoScrollViewportDown, { passive: true });
-            window.addEventListener('touchend', () => {
-                setTimeout(syncCoverWithKeyboard, 40);
-                setTimeout(syncCoverWithKeyboard, 180);
+            window.addEventListener('scroll', () => {
+                if (window.scrollY > 0) window.scrollTo(0, 0);
             }, { passive: true });
 
             function compileMath(raw) {
@@ -1304,32 +1167,15 @@
                     mf.smartSuperscript = true;
                     mf.value = eq.expr;
                     mf.setAttribute('placeholder', 'x^2, \\sin(x), \\frac{1}{x}');
-                    enableNativeKeyboardOnMathField(mf);
+                    setTimeout(() => enableNativeKeyboard(mf), 0);
 
-                    let touchStartY = 0;
-                    mf.addEventListener('touchstart', (e) => {
-                        if (e.touches[0]) touchStartY = e.touches[0].clientY;
-                        enableNativeKeyboardOnMathField(mf);
-                    }, { passive: true });
-                    mf.addEventListener('pointerdown', () => {
-                        enableNativeKeyboardOnMathField(mf);
-                    }, { passive: true });
-                    mf.addEventListener('touchend', (e) => {
-                        const endY = e.changedTouches[0]?.clientY ?? touchStartY;
-                        if (Math.abs(endY - touchStartY) < 10) {
-                            focusFieldForKeyboard(mf);
-                        }
-                    }, { passive: true });
                     mf.addEventListener('focusin', () => {
                         activeField = mf;
-                        enableNativeKeyboardOnMathField(mf);
-                        parent.postMessage({ type: 'ENGINE_RESET_SCROLL' }, '*');
-                        setTimeout(syncCoverWithKeyboard, 40);
-                        setTimeout(syncCoverWithKeyboard, 180);
+                        enableNativeKeyboard(mf);
+                        setTimeout(syncCoverViewport, 60);
                     });
                     mf.addEventListener('focusout', () => {
-                        setTimeout(syncCoverWithKeyboard, 60);
-                        setTimeout(autoScrollViewportDown, 200);
+                        setTimeout(syncCoverViewport, 80);
                     });
                     mf.addEventListener('input', () => {
                         eq.expr = mf.value;
@@ -1339,7 +1185,6 @@
                         row.classList.toggle('invalid', !eq.valid);
                         tracePoint = null;
                         readout.hidden = true;
-                        syncCoverWithKeyboard();
                         draw();
                     });
                     return mf;
@@ -1356,13 +1201,10 @@
 
                 inp.addEventListener('focus', () => {
                     activeField = inp;
-                    parent.postMessage({ type: 'ENGINE_RESET_SCROLL' }, '*');
-                    setTimeout(syncCoverWithKeyboard, 40);
-                    setTimeout(syncCoverWithKeyboard, 180);
+                    setTimeout(syncCoverViewport, 60);
                 });
                 inp.addEventListener('blur', () => {
-                    setTimeout(syncCoverWithKeyboard, 60);
-                    setTimeout(autoScrollViewportDown, 200);
+                    setTimeout(syncCoverViewport, 80);
                 });
                 inp.addEventListener('input', () => {
                     eq.expr = inp.value;
@@ -1372,7 +1214,6 @@
                     row.classList.toggle('invalid', !eq.valid);
                     tracePoint = null;
                     readout.hidden = true;
-                    syncCoverWithKeyboard();
                     draw();
                 });
                 return inp;
@@ -1400,12 +1241,10 @@
                     prefix.className = 'gc-prefix';
                     prefix.innerHTML = `<i>y</i><sub>${idx + 1}</sub>=`;
 
+                    const box = document.createElement('div');
+                    box.className = 'gc-field-box';
                     const field = createEditorField(eq, row);
-
-                    row.addEventListener('click', (e) => {
-                        if (e.target.closest('.gc-dot, .gc-del')) return;
-                        focusFieldForKeyboard(field);
-                    });
+                    box.appendChild(field);
 
                     const del = document.createElement('button');
                     del.type = 'button';
@@ -1420,11 +1259,10 @@
                             equations.splice(idx, 1);
                         }
                         renderEquations();
-                        syncCoverWithKeyboard();
                         draw();
                     });
 
-                    row.append(dot, prefix, field, del);
+                    row.append(dot, prefix, box, del);
                     exprListEl.appendChild(row);
                 });
 
@@ -1441,9 +1279,14 @@
                             valid: true
                         });
                         renderEquations();
-                        autoScrollExprList(true);
+                        autoScrollExprList();
                         const fields = exprListEl.querySelectorAll('.gc-mathfield, .gc-input');
-                        focusFieldForKeyboard(fields[fields.length - 1]);
+                        const lastField = fields[fields.length - 1];
+                        if (lastField) {
+                            activeField = lastField;
+                            if (lastField.tagName === 'MATH-FIELD') enableNativeKeyboard(lastField);
+                            lastField.focus();
+                        }
                     });
                     exprListEl.appendChild(addBtn);
                 }
@@ -1456,7 +1299,8 @@
                 if (!target) return;
 
                 if (target.tagName === 'MATH-FIELD' && typeof target.executeCommand === 'function') {
-                    focusFieldForKeyboard(target);
+                    enableNativeKeyboard(target);
+                    target.focus();
                     target.executeCommand(['insert', key.dataset.tex, {
                         insertionMode: 'replaceSelection',
                         selectionMode: 'placeholder'
@@ -1487,7 +1331,6 @@
                 scale = 48;
                 tracePoint = null;
                 readout.hidden = true;
-                syncCoverWithKeyboard();
                 draw();
             });
 
@@ -1587,7 +1430,6 @@
             wrap.addEventListener('touchend', () => {
                 isDragging = false;
                 pinchDist = 0;
-                syncCoverWithKeyboard();
             });
 
             darkQuery.addEventListener('change', () => {
@@ -1603,13 +1445,9 @@
             }
 
             configureMathLive();
-            window.addEventListener('resize', () => {
-                syncCoverWithKeyboard();
-                draw();
-            });
+            window.addEventListener('resize', draw);
             rebuildAll();
             renderEquations();
-            autoScrollExprList(false);
             requestAnimationFrame(draw);
         })();
 

@@ -60,8 +60,7 @@
             min-height: 100lvh !important;
             margin: 0 !important;
             padding: 0 !important;
-            overflow-x: hidden !important;
-            overflow-y: auto !important;
+            overflow: hidden !important;
             overscroll-behavior: none !important;
             background-color: var(--bg-chrome) !important;
             color: var(--text-primary) !important;
@@ -82,18 +81,9 @@
             width: 100% !important;
             height: 100vh !important;
             height: 100lvh !important;
-            min-height: 100vh !important;
-            min-height: 100lvh !important;
             margin: 0 !important;
             padding: 0 !important;
             border: 0 !important;
-        }
-
-        body.stealth-locked.kb-active #views,
-        body.stealth-locked.kb-active .gateway-view {
-            bottom: auto !important;
-            height: var(--vv-height, 100%) !important;
-            min-height: var(--vv-height, 100%) !important;
         }
 
         #tab-strip {
@@ -382,120 +372,59 @@
         darkMediaQuery.addEventListener('change', syncSystemStatusBar);
         syncSystemStatusBar();
 
-        function notifyActiveViewport(height, offsetTop, kbOpen) {
+        function syncViewportLayout() {
+            const vv = window.visualViewport;
+            const fullH = window.innerHeight;
+            const kbOpen = Boolean(vv && vv.height < fullH - 80);
+
+            if (kbOpen) {
+                const h = Math.round(vv.height) + 'px';
+                const top = Math.max(0, Math.round(vv.offsetTop)) + 'px';
+                document.body.style.setProperty('position', 'fixed', 'important');
+                document.body.style.setProperty('top', top, 'important');
+                document.body.style.setProperty('left', '0px', 'important');
+                document.body.style.setProperty('right', '0px', 'important');
+                document.body.style.setProperty('bottom', 'auto', 'important');
+                document.body.style.setProperty('height', h, 'important');
+                document.body.style.setProperty('min-height', h, 'important');
+                if (isStealthLocked && activeTab && activeTab.view) {
+                    activeTab.view.style.setProperty('top', top, 'important');
+                    activeTab.view.style.setProperty('bottom', 'auto', 'important');
+                    activeTab.view.style.setProperty('height', h, 'important');
+                }
+                window.scrollTo(0, 0);
+            } else {
+                for (const prop of ['position', 'top', 'left', 'right', 'bottom', 'height', 'min-height']) {
+                    document.body.style.removeProperty(prop);
+                    if (activeTab && activeTab.view) {
+                        activeTab.view.style.removeProperty(prop);
+                    }
+                }
+                if (window.scrollY > 0 || document.documentElement.scrollTop > 0 || document.body.scrollTop > 0) {
+                    window.scrollTo(0, 0);
+                    document.documentElement.scrollTop = 0;
+                    document.body.scrollTop = 0;
+                }
+            }
+
             try {
                 if (activeTab && activeTab.view && activeTab.view.contentWindow) {
                     activeTab.view.contentWindow.postMessage({
                         type: 'ENGINE_VIEWPORT',
-                        height,
-                        offsetTop,
+                        height: vv ? Math.round(vv.height) : fullH,
                         kbOpen
                     }, location.origin);
                 }
             } catch {}
         }
 
-        let scrollGuardRaf = null;
-        function autoScrollBottomZero() {
-            const vv = window.visualViewport;
-            const fullH = window.innerHeight;
-            const kbOpen = Boolean(vv && vv.height < fullH - 80);
-
-            if (kbOpen) {
-                const topPx = Math.max(0, Math.round(vv.offsetTop));
-                const heightPx = Math.round(vv.height);
-                document.body.classList.add('kb-active');
-                document.body.style.setProperty('--vv-height', heightPx + 'px');
-                document.body.style.setProperty('position', 'fixed', 'important');
-                document.body.style.setProperty('top', topPx + 'px', 'important');
-                document.body.style.setProperty('left', '0px', 'important');
-                document.body.style.setProperty('right', '0px', 'important');
-                document.body.style.setProperty('bottom', 'auto', 'important');
-                document.body.style.setProperty('height', heightPx + 'px', 'important');
-                document.body.style.setProperty('min-height', heightPx + 'px', 'important');
-
-                if (isStealthLocked) {
-                    views.style.setProperty('top', topPx + 'px', 'important');
-                    views.style.setProperty('bottom', 'auto', 'important');
-                    views.style.setProperty('height', heightPx + 'px', 'important');
-                    views.style.setProperty('min-height', heightPx + 'px', 'important');
-                    if (activeTab && activeTab.view) {
-                        activeTab.view.style.setProperty('top', topPx + 'px', 'important');
-                        activeTab.view.style.setProperty('bottom', 'auto', 'important');
-                        activeTab.view.style.setProperty('height', heightPx + 'px', 'important');
-                        activeTab.view.style.setProperty('min-height', heightPx + 'px', 'important');
-                    }
-                }
-                notifyActiveViewport(heightPx, topPx, true);
-                return;
-            }
-
-            document.body.classList.remove('kb-active');
-            document.body.style.removeProperty('--vv-height');
-            for (const prop of ['position', 'top', 'left', 'right', 'bottom', 'height', 'min-height']) {
-                document.body.style.removeProperty(prop);
-                views.style.removeProperty(prop);
-                if (activeTab && activeTab.view) {
-                    activeTab.view.style.removeProperty(prop);
-                }
-            }
-            notifyActiveViewport(fullH, 0, false);
-
-            const lifted =
-                window.scrollY > 0 ||
-                document.documentElement.scrollTop > 0 ||
-                document.body.scrollTop > 0 ||
-                (vv && vv.offsetTop > 0);
-
-            if (lifted) {
-                window.scrollTo(0, 1);
-                window.scrollTo(0, 0);
-                document.documentElement.scrollTop = 0;
-                document.body.scrollTop = 0;
-                if (!scrollGuardRaf) {
-                    let ticks = 0;
-                    const keepDown = () => {
-                        ticks++;
-                        if (
-                            window.scrollY > 0 ||
-                            document.documentElement.scrollTop > 0 ||
-                            document.body.scrollTop > 0 ||
-                            (window.visualViewport && window.visualViewport.offsetTop > 0)
-                        ) {
-                            window.scrollTo(0, 1);
-                            window.scrollTo(0, 0);
-                            document.documentElement.scrollTop = 0;
-                            document.body.scrollTop = 0;
-                        }
-                        if (ticks < 18) {
-                            scrollGuardRaf = requestAnimationFrame(keepDown);
-                        } else {
-                            scrollGuardRaf = null;
-                        }
-                    };
-                    scrollGuardRaf = requestAnimationFrame(keepDown);
-                }
-            }
-        }
-
         if (window.visualViewport) {
-            window.visualViewport.addEventListener('resize', () => {
-                autoScrollBottomZero();
-                setTimeout(autoScrollBottomZero, 50);
-                setTimeout(autoScrollBottomZero, 180);
-            });
-            window.visualViewport.addEventListener('scroll', autoScrollBottomZero);
+            window.visualViewport.addEventListener('resize', syncViewportLayout);
+            window.visualViewport.addEventListener('scroll', syncViewportLayout);
         }
-        window.addEventListener('scroll', autoScrollBottomZero, { passive: true });
-        document.addEventListener('scroll', autoScrollBottomZero, { passive: true });
-        window.addEventListener('touchend', () => {
-            setTimeout(autoScrollBottomZero, 40);
-            setTimeout(autoScrollBottomZero, 180);
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 0) window.scrollTo(0, 0);
         }, { passive: true });
-        window.addEventListener('focusout', () => {
-            setTimeout(autoScrollBottomZero, 40);
-            setTimeout(autoScrollBottomZero, 200);
-        });
 
         const loadMessages = {
             idle: '',
@@ -525,7 +454,7 @@
             if (activeTab && !activeTab.url) {
                 activeTab.view.src = '/__newtab?mode=browser';
             }
-            autoScrollBottomZero();
+            syncViewportLayout();
             syncBar();
         }
 
@@ -551,14 +480,10 @@
             document.body.classList.add('stealth-locked');
             document.title = 'GraphCalc';
             syncSystemStatusBar();
-            autoScrollBottomZero();
+            syncViewportLayout();
             syncBar();
         }
 
-        panicZone.addEventListener('touchstart', (e) => {
-            e.preventDefault();
-            panicLockToCover();
-        }, { passive: false });
         panicZone.addEventListener('click', panicLockToCover);
 
         document.addEventListener('visibilitychange', () => {
@@ -590,7 +515,7 @@
             isTgActive = true;
             updateTgMenuState();
             syncSystemStatusBar();
-            autoScrollBottomZero();
+            syncViewportLayout();
             syncBar();
         }
 
@@ -599,7 +524,7 @@
             isTgActive = false;
             updateTgMenuState();
             syncSystemStatusBar();
-            autoScrollBottomZero();
+            syncViewportLayout();
             syncBar();
         }
 
@@ -609,7 +534,7 @@
             isTgActive = false;
             updateTgMenuState();
             syncSystemStatusBar();
-            autoScrollBottomZero();
+            syncViewportLayout();
             syncBar();
         }
 
@@ -799,7 +724,7 @@
             close.addEventListener('click', (event) => { event.stopPropagation(); closeTab(tab); });
             view.addEventListener('load', () => {
                 updateEngineBar(tab);
-                autoScrollBottomZero();
+                syncViewportLayout();
             });
             if (activate || !activeTab) activateTab(tab); else view.hidden = true;
             if (target) navigateTo(target, tab);
@@ -948,7 +873,7 @@
             const tab = tabs.find((item) => item.view.contentWindow === e.source);
             if (!tab || !e.data) return;
             if (e.data.type === 'ENGINE_RESET_SCROLL' && e.origin === location.origin) {
-                autoScrollBottomZero();
+                syncViewportLayout();
                 return;
             }
             if (e.data.type === 'STEALTH_UNLOCK' && e.origin === location.origin) {
