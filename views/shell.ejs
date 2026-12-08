@@ -49,7 +49,14 @@
             }
         }
 
+        /* حذف هرگونه فوتر و safe-area-bottom اضافه از پوسته تا محتوا کاملاً کف‌خواب شود */
         html, body {
+            height: 100% !important;
+            min-height: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            display: flex !important;
+            flex-direction: column !important;
             background-color: var(--bg-chrome) !important;
             color: var(--text-primary) !important;
         }
@@ -73,6 +80,7 @@
         }
 
         #tab-strip {
+            flex: 0 0 auto !important;
             position: relative;
             z-index: 30;
             background-color: var(--bg-chrome) !important;
@@ -171,7 +179,20 @@
             color: var(--danger);
         }
 
-        #views, #local-error, .gateway-view {
+        #views {
+            flex: 1 1 auto !important;
+            min-height: 0 !important;
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            position: relative !important;
+            background: var(--bg-main) !important;
+        }
+
+        #local-error, .gateway-view {
+            height: 100% !important;
+            margin: 0 !important;
+            padding-bottom: 0 !important;
             background: var(--bg-main) !important;
         }
 
@@ -194,6 +215,7 @@
         }
 
         #__engine_bar__ {
+            flex: 0 0 auto !important;
             background: var(--bg-chrome) !important;
             border-top: 1px solid var(--border-subtle) !important;
         }
@@ -350,30 +372,24 @@
         darkMediaQuery.addEventListener('change', syncSystemStatusBar);
         syncSystemStatusBar();
 
-        function resetScrollAfterKeyboardClose() {
-            if (window.visualViewport && window.visualViewport.height < window.innerHeight - 60) return;
-            window.scrollTo(0, 0);
-            document.documentElement.scrollTop = 0;
-            document.body.scrollTop = 0;
+        function resetOuterScrollIfKeyboardClosed() {
+            const vv = window.visualViewport;
+            if (vv && vv.height < window.innerHeight - 80) return;
+            if (window.scrollY !== 0 || document.documentElement.scrollTop !== 0 || document.body.scrollTop !== 0) {
+                window.scrollTo(0, 0);
+                document.documentElement.scrollTop = 0;
+                document.body.scrollTop = 0;
+            }
         }
 
         if (window.visualViewport) {
-            let lastVvHeight = window.visualViewport.height;
             window.visualViewport.addEventListener('resize', () => {
-                const currentHeight = window.visualViewport.height;
-                if (currentHeight > lastVvHeight + 80) {
-                    resetScrollAfterKeyboardClose();
-                    setTimeout(resetScrollAfterKeyboardClose, 140);
-                    setTimeout(resetScrollAfterKeyboardClose, 320);
-                }
-                lastVvHeight = currentHeight;
+                resetOuterScrollIfKeyboardClosed();
+                setTimeout(resetOuterScrollIfKeyboardClosed, 150);
+                setTimeout(resetOuterScrollIfKeyboardClosed, 320);
             });
         }
-
-        window.addEventListener('focusout', () => {
-            setTimeout(resetScrollAfterKeyboardClose, 160);
-            setTimeout(resetScrollAfterKeyboardClose, 360);
-        });
+        window.addEventListener('scroll', resetOuterScrollIfKeyboardClosed, { passive: true });
 
         const loadMessages = {
             idle: '',
