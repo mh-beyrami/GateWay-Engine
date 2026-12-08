@@ -7,12 +7,52 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="نمودارنگار">
+    <meta name="theme-color" id="meta-theme-color" content="#f8fafc">
     <title>نمودارنگار</title>
     <link rel="stylesheet" href="/__static/css/persian-font.css">
     <link rel="stylesheet" href="/__static/css/shell.css">
     <link rel="stylesheet" href="/__static/css/error.css">
     <style>
-        /* استایل‌های داخلی برای جلوگیری از تداخل کش CSS */
+        :root {
+            --bg-main: #f1f5f9;
+            --bg-chrome: #e2e8f0;
+            --bg-surface: #ffffff;
+            --bg-input: #ffffff;
+            --bg-hover: rgba(15, 23, 42, 0.06);
+            --border-subtle: rgba(15, 23, 42, 0.12);
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --accent: #2563eb;
+            --accent-soft: rgba(37, 99, 235, 0.12);
+            --accent-border: rgba(37, 99, 235, 0.35);
+            --danger: #dc2626;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                /* پالت رسمی دارک تلگرام */
+                --bg-main: #0e1621;
+                --bg-chrome: #17212b;
+                --bg-surface: #232e3c;
+                --bg-input: #0e1621;
+                --bg-hover: rgba(255, 255, 255, 0.07);
+                --border-subtle: rgba(255, 255, 255, 0.08);
+                --text-primary: #f5f5f5;
+                --text-secondary: #8b9bb0;
+                --text-muted: #7f91a4;
+                --accent: #6ab2f2;
+                --accent-soft: rgba(51, 144, 236, 0.16);
+                --accent-border: rgba(106, 178, 242, 0.38);
+                --danger: #f28b82;
+            }
+        }
+
+        html, body {
+            background: var(--bg-chrome) !important;
+            color: var(--text-primary) !important;
+        }
+
         body.stealth-locked #tab-strip,
         body.stealth-locked #__engine_bar__,
         body.stealth-locked #stealth-panic-zone {
@@ -34,6 +74,32 @@
         #tab-strip {
             position: relative;
             z-index: 30;
+            background: var(--bg-chrome) !important;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .tab {
+            color: var(--text-secondary) !important;
+        }
+        .tab[aria-selected="true"] {
+            background: var(--bg-surface) !important;
+            color: var(--text-primary) !important;
+        }
+        .tab:focus-visible,
+        #new-tab-button:focus-visible,
+        .close-tab:focus-visible,
+        #more-menu-button:focus-visible,
+        #__engine_bar__ button:focus-visible,
+        #link-actions button:focus-visible {
+            outline: 2px solid var(--accent) !important;
+        }
+
+        #new-tab-button, .close-tab {
+            color: var(--text-secondary) !important;
+        }
+        #new-tab-button:hover, .close-tab:hover, #more-menu-button:hover {
+            background: var(--bg-hover) !important;
+            color: var(--text-primary) !important;
         }
 
         .menu-anchor {
@@ -51,10 +117,9 @@
             border: 0;
             border-radius: 6px;
             background: transparent;
-            color: #c0ccc2;
+            color: var(--text-secondary);
             cursor: pointer;
         }
-        #more-menu-button:hover { background: #ffffff1a; }
         #more-menu-button svg { width: 18px; height: 18px; display: block; }
 
         #more-menu {
@@ -64,9 +129,9 @@
             min-width: 195px;
             padding: 6px;
             border-radius: 12px;
-            background: #1a2421;
-            border: 1px solid #ffffff26;
-            box-shadow: 0 10px 28px #00000080;
+            background: var(--bg-chrome);
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
             display: grid;
             gap: 4px;
             z-index: 100;
@@ -80,7 +145,7 @@
             border: 0;
             border-radius: 8px;
             background: transparent;
-            color: #e7eee7;
+            color: var(--text-primary);
             font: 13px 'Gateway Vazirmatn', system-ui, sans-serif;
             display: flex;
             align-items: center;
@@ -88,10 +153,24 @@
             cursor: pointer;
             text-align: right;
         }
-        #more-menu button:hover { background: #c9ed9c1a; color: #d0edae; }
-        #more-menu button svg { width: 17px; height: 17px; flex: none; color: #abd87c; }
-        #more-menu #menu-close-tg { color: #f2b8b5; }
-        #more-menu #menu-close-tg svg { color: #f2b8b5; }
+        #more-menu button:hover {
+            background: var(--accent-soft);
+            color: var(--accent);
+        }
+        #more-menu button svg {
+            width: 17px;
+            height: 17px;
+            flex: none;
+            color: var(--accent);
+        }
+        #more-menu #menu-close-tg,
+        #more-menu #menu-close-tg svg {
+            color: var(--danger);
+        }
+
+        #views, #local-error, .gateway-view {
+            background: var(--bg-main) !important;
+        }
 
         #tg-view-layer {
             position: absolute;
@@ -99,7 +178,7 @@
             width: 100%;
             height: 100%;
             z-index: 20;
-            background: #212121;
+            background: var(--bg-main);
         }
         #tg-view-layer[hidden] { display: none !important; }
         #tg-view-layer iframe {
@@ -109,6 +188,59 @@
             height: 100%;
             border: 0;
             display: block;
+        }
+
+        #__engine_bar__ {
+            background: var(--bg-chrome) !important;
+            border-top: 1px solid var(--border-subtle) !important;
+        }
+        #__engine_bar__ button {
+            background: var(--bg-hover) !important;
+            color: var(--text-secondary) !important;
+        }
+        #__engine_bar__ button:hover {
+            color: var(--accent) !important;
+            border-color: var(--accent-border) !important;
+            background: var(--accent-soft) !important;
+        }
+        #__engine_bar__ form {
+            border: 1px solid var(--border-subtle) !important;
+            background: var(--bg-input) !important;
+            color: var(--text-muted) !important;
+        }
+        #__engine_bar__ form:focus-within {
+            border-color: var(--accent) !important;
+        }
+        #__engine_bar__ input {
+            color: var(--text-primary) !important;
+        }
+        #__engine_bar__ input::placeholder {
+            color: var(--text-muted) !important;
+        }
+        #__engine_bar__ .home-btn {
+            color: var(--accent) !important;
+            background: var(--accent-soft) !important;
+            border-color: var(--accent-border) !important;
+        }
+
+        #load-message { color: var(--text-secondary) !important; }
+        .load-track { background: var(--accent-soft) !important; }
+        .load-fill { background: var(--accent) !important; }
+
+        #link-actions {
+            border: 1px solid var(--border-subtle) !important;
+            background: var(--bg-chrome) !important;
+            color: var(--text-primary) !important;
+        }
+        #link-actions p { color: var(--text-secondary) !important; }
+        #link-actions button {
+            border: 1px solid var(--border-subtle) !important;
+            background: var(--bg-hover) !important;
+        }
+        #link-actions button[value="new-tab"] {
+            border-color: var(--accent-border) !important;
+            background: var(--accent-soft) !important;
+            color: var(--accent) !important;
         }
     </style>
 </head>
@@ -178,6 +310,9 @@
     <script>
         const TELEGRAM_APP_URL = "https://telegraph-gateway.vercel.app/?auth=Mohammad_1389";
 
+        const metaThemeColor = document.getElementById('meta-theme-color');
+        const darkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
         const input = document.getElementById('engine-input');
         const engineBar = document.getElementById('__engine_bar__');
         const tabsContainer = document.getElementById('tabs');
@@ -203,6 +338,21 @@
         let isTgActive = false;
         let isStealthLocked = true;
 
+        function syncSystemStatusBar() {
+            const isDark = darkMediaQuery.matches;
+            let topHex;
+            if (isStealthLocked) {
+                topHex = isDark ? '#17212b' : '#f8fafc';
+            } else {
+                topHex = isDark ? '#17212b' : '#e2e8f0';
+            }
+            if (metaThemeColor) metaThemeColor.setAttribute('content', topHex);
+            document.documentElement.style.backgroundColor = topHex;
+        }
+
+        darkMediaQuery.addEventListener('change', syncSystemStatusBar);
+        syncSystemStatusBar();
+
         const loadMessages = {
             idle: '',
             loading: 'در حال بارگذاری…',
@@ -227,6 +377,7 @@
             isStealthLocked = false;
             document.body.classList.remove('stealth-locked');
             document.title = 'Gateway Engine Core';
+            syncSystemStatusBar();
             if (activeTab && !activeTab.url) {
                 activeTab.view.src = '/__newtab?mode=browser';
             }
@@ -254,6 +405,7 @@
             isStealthLocked = true;
             document.body.classList.add('stealth-locked');
             document.title = 'نمودارنگار';
+            syncSystemStatusBar();
             syncBar();
         }
 
@@ -291,6 +443,7 @@
             tgViewLayer.hidden = false;
             isTgActive = true;
             updateTgMenuState();
+            syncSystemStatusBar();
             syncBar();
         }
 
@@ -298,6 +451,7 @@
             tgViewLayer.hidden = true;
             isTgActive = false;
             updateTgMenuState();
+            syncSystemStatusBar();
             syncBar();
         }
 
@@ -306,6 +460,7 @@
             tgViewLayer.innerHTML = '';
             isTgActive = false;
             updateTgMenuState();
+            syncSystemStatusBar();
             syncBar();
         }
 
