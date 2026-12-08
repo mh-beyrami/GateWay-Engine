@@ -184,7 +184,7 @@
         }
         #cover-sheet.kb-open .gc-canvas-wrap {
             flex: 1 1 auto;
-            min-height: 70px;
+            min-height: 60px;
         }
 
         #gc-canvas {
@@ -219,7 +219,7 @@
             padding-bottom: 0 !important;
         }
         #cover-sheet.kb-open .gc-panel {
-            max-height: 64%;
+            max-height: 58%;
         }
 
         @media (min-width: 768px) {
@@ -281,6 +281,7 @@
             padding: 5px 8px;
             min-height: 42px;
             direction: ltr;
+            cursor: text;
         }
         .gc-row.invalid {
             border-color: var(--gc-invalid-border);
@@ -320,6 +321,7 @@
             font-family: var(--latex-font);
             font-size: 17px;
             color: var(--gc-text);
+            -webkit-user-select: text;
             user-select: text;
         }
         .gc-input::placeholder {
@@ -338,6 +340,9 @@
             font-family: var(--latex-font) !important;
             font-size: 18px;
             padding: 2px 0;
+            -webkit-user-select: text;
+            user-select: text;
+            touch-action: manipulation;
             --caret-color: var(--gc-accent);
             --selection-background-color: var(--gc-key-active);
             --selection-color: var(--gc-text);
@@ -611,12 +616,67 @@
             let originY = 0;
             let scale = 48;
             let tracePoint = null;
+            let parentViewportState = null;
 
             function configureMathLive() {
                 const MF = window.MathfieldElement || (window.customElements && window.customElements.get('math-field'));
                 if (MF) {
                     MF.fontsDirectory = 'https://cdn.jsdelivr.net/npm/mathlive/fonts';
                     MF.soundsDirectory = null;
+                }
+            }
+
+            function getMathSink(mf) {
+                if (!mf || !mf.shadowRoot) return null;
+                return mf.shadowRoot.querySelector('[part="keyboard-sink"], [contenteditable], textarea, input');
+            }
+
+            function patchMathFieldSink(mf) {
+                if (!mf) return null;
+                mf.style.webkitUserSelect = 'text';
+                mf.style.userSelect = 'text';
+                mf.setAttribute('inputmode', 'text');
+                const sink = getMathSink(mf);
+                if (sink) {
+                    if (sink.getAttribute('inputmode') !== 'text') {
+                        sink.setAttribute('inputmode', 'text');
+                    }
+                    try { sink.inputMode = 'text'; } catch {}
+                    if (sink.hasAttribute('readonly')) {
+                        sink.removeAttribute('readonly');
+                    }
+                    sink.style.webkitUserSelect = 'text';
+                    sink.style.userSelect = 'text';
+                }
+                return sink;
+            }
+
+            function enableNativeKeyboardOnMathField(mf) {
+                patchMathFieldSink(mf);
+                if (mf.shadowRoot && !mf._sinkObserver) {
+                    const obs = new MutationObserver(() => patchMathFieldSink(mf));
+                    obs.observe(mf.shadowRoot, {
+                        subtree: true,
+                        attributes: true,
+                        attributeFilter: ['inputmode', 'readonly', 'contenteditable']
+                    });
+                    mf._sinkObserver = obs;
+                }
+            }
+
+            function focusFieldForKeyboard(field) {
+                if (!field) return;
+                activeField = field;
+                if (field.tagName === 'MATH-FIELD') {
+                    enableNativeKeyboardOnMathField(field);
+                    field.focus();
+                    const sink = patchMathFieldSink(field);
+                    if (sink && document.activeElement !== field) {
+                        sink.focus({ preventScroll: true });
+                    }
+                    setTimeout(() => patchMathFieldSink(field), 30);
+                } else {
+                    field.focus({ preventScroll: true });
                 }
             }
 
@@ -629,8 +689,52 @@
                 });
             }
 
+            function getEffectiveViewport() {
+                let pvv = null;
+                try {
+                    if (window.parent && window.parent !== window && window.parent.visualViewport) {
+                        pvv = {
+                            height: window.parent.visualViewport.height,
+                            offsetTop: window.parent.visualViewport.offsetTop,
+                            fullHeight: window.parent.innerHeight
+                        };
+                    }
+                } catch {}
+
+                const src = parentViewportState || pvv;
+                if (src) {
+                    const kbOpen = typeof src.kbOpen === 'boolean'
+                        ? src.kbOpen
+                        : src.height < (src.fullHeight || window.innerHeight) - 80;
+                    return {
+                        height: src.height,
+                        offsetTop: src.offsetTop || 0,
+                        kbOpen
+                    };
+                }
+
+                const vv = window.visualViewport;
+                const fullH = window.innerHeight;
+                if (vv) {
+                    return {
+                        height: vv.height,
+                        offsetTop: vv.offsetTop,
+                        kbOpen: vv.height < fullH - 80
+                    };
+                }
+                return { height: fullH, offsetTop: 0, kbOpen: false };
+            }
+
             let innerGuardRaf = null;
             function autoScrollViewportDown() {
+                const eff = getEffectiveViewport();
+                if (eff.kbOpen) {
+                    window.scrollTo(0, 0);
+                    document.documentElement.scrollTop = 0;
+                    document.body.scrollTop = 0;
+                    return;
+                }
+
                 const vv = window.visualViewport;
                 const lifted =
                     window.scrollY > 0 ||
@@ -674,45 +778,58 @@
 
             function syncCoverWithKeyboard() {
                 if (coverSheet.hidden) return;
-                autoScrollViewportDown();
-                const vv = window.visualViewport;
-                if (!vv) return;
-                const fullH = window.innerHeight;
-                const kbOpen = vv.height < fullH - 80;
-                coverSheet.classList.toggle('kb-open', kbOpen);
-                if (kbOpen) {
+                const eff = getEffectiveViewport();
+                coverSheet.classList.toggle('kb-open', eff.kbOpen);
+
+                if (eff.kbOpen) {
+                    const h = Math.round(eff.height);
                     coverSheet.style.setProperty('top', '0px', 'important');
                     coverSheet.style.setProperty('bottom', 'auto', 'important');
-                    coverSheet.style.setProperty('height', vv.height + 'px', 'important');
+                    coverSheet.style.setProperty('height', h + 'px', 'important');
+                    coverSheet.style.setProperty('min-height', h + 'px', 'important');
+                    window.scrollTo(0, 0);
                     if (activeField) {
                         const row = activeField.closest('.gc-row');
-                        if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                        if (row) {
+                            requestAnimationFrame(() => {
+                                row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                            });
+                        }
                     }
                 } else {
                     coverSheet.style.removeProperty('top');
                     coverSheet.style.removeProperty('bottom');
                     coverSheet.style.removeProperty('height');
+                    coverSheet.style.removeProperty('min-height');
                     autoScrollViewportDown();
                 }
                 requestAnimationFrame(draw);
             }
 
+            window.addEventListener('message', (e) => {
+                if (e.data && e.data.type === 'ENGINE_VIEWPORT') {
+                    parentViewportState = {
+                        height: e.data.height,
+                        offsetTop: e.data.offsetTop || 0,
+                        kbOpen: Boolean(e.data.kbOpen)
+                    };
+                    syncCoverWithKeyboard();
+                }
+            });
+
             if (window.visualViewport) {
                 window.visualViewport.addEventListener('resize', () => {
                     syncCoverWithKeyboard();
-                    setTimeout(syncCoverWithKeyboard, 60);
-                    setTimeout(syncCoverWithKeyboard, 220);
+                    setTimeout(syncCoverWithKeyboard, 50);
+                    setTimeout(syncCoverWithKeyboard, 180);
                 });
-                window.visualViewport.addEventListener('scroll', () => {
-                    autoScrollViewportDown();
-                    syncCoverWithKeyboard();
-                });
+                window.visualViewport.addEventListener('scroll', syncCoverWithKeyboard);
             }
             window.addEventListener('scroll', autoScrollViewportDown, { passive: true });
             document.addEventListener('scroll', autoScrollViewportDown, { passive: true });
             window.addEventListener('touchend', () => {
-                setTimeout(autoScrollViewportDown, 40);
-                setTimeout(autoScrollViewportDown, 200);
+                setTimeout(syncCoverWithKeyboard, 40);
+                setTimeout(syncCoverWithKeyboard, 180);
             }, { passive: true });
 
             function compileMath(raw) {
@@ -1187,16 +1304,32 @@
                     mf.smartSuperscript = true;
                     mf.value = eq.expr;
                     mf.setAttribute('placeholder', 'x^2, \\sin(x), \\frac{1}{x}');
+                    enableNativeKeyboardOnMathField(mf);
 
+                    let touchStartY = 0;
+                    mf.addEventListener('touchstart', (e) => {
+                        if (e.touches[0]) touchStartY = e.touches[0].clientY;
+                        enableNativeKeyboardOnMathField(mf);
+                    }, { passive: true });
+                    mf.addEventListener('pointerdown', () => {
+                        enableNativeKeyboardOnMathField(mf);
+                    }, { passive: true });
+                    mf.addEventListener('touchend', (e) => {
+                        const endY = e.changedTouches[0]?.clientY ?? touchStartY;
+                        if (Math.abs(endY - touchStartY) < 10) {
+                            focusFieldForKeyboard(mf);
+                        }
+                    }, { passive: true });
                     mf.addEventListener('focusin', () => {
                         activeField = mf;
-                        autoScrollViewportDown();
-                        setTimeout(syncCoverWithKeyboard, 60);
-                        setTimeout(syncCoverWithKeyboard, 240);
+                        enableNativeKeyboardOnMathField(mf);
+                        parent.postMessage({ type: 'ENGINE_RESET_SCROLL' }, '*');
+                        setTimeout(syncCoverWithKeyboard, 40);
+                        setTimeout(syncCoverWithKeyboard, 180);
                     });
                     mf.addEventListener('focusout', () => {
-                        setTimeout(syncCoverWithKeyboard, 80);
-                        setTimeout(autoScrollViewportDown, 220);
+                        setTimeout(syncCoverWithKeyboard, 60);
+                        setTimeout(autoScrollViewportDown, 200);
                     });
                     mf.addEventListener('input', () => {
                         eq.expr = mf.value;
@@ -1206,7 +1339,7 @@
                         row.classList.toggle('invalid', !eq.valid);
                         tracePoint = null;
                         readout.hidden = true;
-                        autoScrollViewportDown();
+                        syncCoverWithKeyboard();
                         draw();
                     });
                     return mf;
@@ -1223,13 +1356,13 @@
 
                 inp.addEventListener('focus', () => {
                     activeField = inp;
-                    autoScrollViewportDown();
-                    setTimeout(syncCoverWithKeyboard, 60);
-                    setTimeout(syncCoverWithKeyboard, 240);
+                    parent.postMessage({ type: 'ENGINE_RESET_SCROLL' }, '*');
+                    setTimeout(syncCoverWithKeyboard, 40);
+                    setTimeout(syncCoverWithKeyboard, 180);
                 });
                 inp.addEventListener('blur', () => {
-                    setTimeout(syncCoverWithKeyboard, 80);
-                    setTimeout(autoScrollViewportDown, 220);
+                    setTimeout(syncCoverWithKeyboard, 60);
+                    setTimeout(autoScrollViewportDown, 200);
                 });
                 inp.addEventListener('input', () => {
                     eq.expr = inp.value;
@@ -1239,7 +1372,7 @@
                     row.classList.toggle('invalid', !eq.valid);
                     tracePoint = null;
                     readout.hidden = true;
-                    autoScrollViewportDown();
+                    syncCoverWithKeyboard();
                     draw();
                 });
                 return inp;
@@ -1269,6 +1402,11 @@
 
                     const field = createEditorField(eq, row);
 
+                    row.addEventListener('click', (e) => {
+                        if (e.target.closest('.gc-dot, .gc-del')) return;
+                        focusFieldForKeyboard(field);
+                    });
+
                     const del = document.createElement('button');
                     del.type = 'button';
                     del.className = 'gc-del';
@@ -1282,7 +1420,7 @@
                             equations.splice(idx, 1);
                         }
                         renderEquations();
-                        autoScrollViewportDown();
+                        syncCoverWithKeyboard();
                         draw();
                     });
 
@@ -1305,7 +1443,7 @@
                         renderEquations();
                         autoScrollExprList(true);
                         const fields = exprListEl.querySelectorAll('.gc-mathfield, .gc-input');
-                        fields[fields.length - 1]?.focus();
+                        focusFieldForKeyboard(fields[fields.length - 1]);
                     });
                     exprListEl.appendChild(addBtn);
                 }
@@ -1318,7 +1456,7 @@
                 if (!target) return;
 
                 if (target.tagName === 'MATH-FIELD' && typeof target.executeCommand === 'function') {
-                    target.focus();
+                    focusFieldForKeyboard(target);
                     target.executeCommand(['insert', key.dataset.tex, {
                         insertionMode: 'replaceSelection',
                         selectionMode: 'placeholder'
@@ -1349,7 +1487,7 @@
                 scale = 48;
                 tracePoint = null;
                 readout.hidden = true;
-                autoScrollViewportDown();
+                syncCoverWithKeyboard();
                 draw();
             });
 
@@ -1449,7 +1587,7 @@
             wrap.addEventListener('touchend', () => {
                 isDragging = false;
                 pinchDist = 0;
-                autoScrollViewportDown();
+                syncCoverWithKeyboard();
             });
 
             darkQuery.addEventListener('change', () => {
@@ -1466,7 +1604,7 @@
 
             configureMathLive();
             window.addEventListener('resize', () => {
-                autoScrollViewportDown();
+                syncCoverWithKeyboard();
                 draw();
             });
             rebuildAll();

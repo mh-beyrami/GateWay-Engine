@@ -89,6 +89,13 @@
             border: 0 !important;
         }
 
+        body.stealth-locked.kb-active #views,
+        body.stealth-locked.kb-active .gateway-view {
+            bottom: auto !important;
+            height: var(--vv-height, 100%) !important;
+            min-height: var(--vv-height, 100%) !important;
+        }
+
         #tab-strip {
             background-color: var(--bg-chrome) !important;
             backdrop-filter: none !important;
@@ -375,25 +382,64 @@
         darkMediaQuery.addEventListener('change', syncSystemStatusBar);
         syncSystemStatusBar();
 
+        function notifyActiveViewport(height, offsetTop, kbOpen) {
+            try {
+                if (activeTab && activeTab.view && activeTab.view.contentWindow) {
+                    activeTab.view.contentWindow.postMessage({
+                        type: 'ENGINE_VIEWPORT',
+                        height,
+                        offsetTop,
+                        kbOpen
+                    }, location.origin);
+                }
+            } catch {}
+        }
+
         let scrollGuardRaf = null;
         function autoScrollBottomZero() {
             const vv = window.visualViewport;
             const fullH = window.innerHeight;
-            const kbOpen = vv && vv.height < fullH - 80;
+            const kbOpen = Boolean(vv && vv.height < fullH - 80);
 
-            if (isTgActive && kbOpen) {
+            if (kbOpen) {
+                const topPx = Math.max(0, Math.round(vv.offsetTop));
+                const heightPx = Math.round(vv.height);
+                document.body.classList.add('kb-active');
+                document.body.style.setProperty('--vv-height', heightPx + 'px');
+                document.body.style.setProperty('position', 'fixed', 'important');
+                document.body.style.setProperty('top', topPx + 'px', 'important');
+                document.body.style.setProperty('left', '0px', 'important');
+                document.body.style.setProperty('right', '0px', 'important');
                 document.body.style.setProperty('bottom', 'auto', 'important');
-                document.body.style.setProperty('height', vv.height + 'px', 'important');
-                document.body.style.setProperty('min-height', vv.height + 'px', 'important');
-                window.scrollTo(0, 0);
+                document.body.style.setProperty('height', heightPx + 'px', 'important');
+                document.body.style.setProperty('min-height', heightPx + 'px', 'important');
+
+                if (isStealthLocked) {
+                    views.style.setProperty('top', topPx + 'px', 'important');
+                    views.style.setProperty('bottom', 'auto', 'important');
+                    views.style.setProperty('height', heightPx + 'px', 'important');
+                    views.style.setProperty('min-height', heightPx + 'px', 'important');
+                    if (activeTab && activeTab.view) {
+                        activeTab.view.style.setProperty('top', topPx + 'px', 'important');
+                        activeTab.view.style.setProperty('bottom', 'auto', 'important');
+                        activeTab.view.style.setProperty('height', heightPx + 'px', 'important');
+                        activeTab.view.style.setProperty('min-height', heightPx + 'px', 'important');
+                    }
+                }
+                notifyActiveViewport(heightPx, topPx, true);
                 return;
             }
 
-            if (document.body.style.height || document.body.style.bottom || document.body.style.minHeight) {
-                document.body.style.removeProperty('height');
-                document.body.style.removeProperty('min-height');
-                document.body.style.removeProperty('bottom');
+            document.body.classList.remove('kb-active');
+            document.body.style.removeProperty('--vv-height');
+            for (const prop of ['position', 'top', 'left', 'right', 'bottom', 'height', 'min-height']) {
+                document.body.style.removeProperty(prop);
+                views.style.removeProperty(prop);
+                if (activeTab && activeTab.view) {
+                    activeTab.view.style.removeProperty(prop);
+                }
             }
+            notifyActiveViewport(fullH, 0, false);
 
             const lifted =
                 window.scrollY > 0 ||
@@ -435,8 +481,8 @@
         if (window.visualViewport) {
             window.visualViewport.addEventListener('resize', () => {
                 autoScrollBottomZero();
-                setTimeout(autoScrollBottomZero, 60);
-                setTimeout(autoScrollBottomZero, 220);
+                setTimeout(autoScrollBottomZero, 50);
+                setTimeout(autoScrollBottomZero, 180);
             });
             window.visualViewport.addEventListener('scroll', autoScrollBottomZero);
         }
@@ -444,11 +490,11 @@
         document.addEventListener('scroll', autoScrollBottomZero, { passive: true });
         window.addEventListener('touchend', () => {
             setTimeout(autoScrollBottomZero, 40);
-            setTimeout(autoScrollBottomZero, 200);
+            setTimeout(autoScrollBottomZero, 180);
         }, { passive: true });
         window.addEventListener('focusout', () => {
             setTimeout(autoScrollBottomZero, 40);
-            setTimeout(autoScrollBottomZero, 220);
+            setTimeout(autoScrollBottomZero, 200);
         });
 
         const loadMessages = {
@@ -751,7 +797,10 @@
             button.addEventListener('click', () => activateTab(tab));
             button.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activateTab(tab); } });
             close.addEventListener('click', (event) => { event.stopPropagation(); closeTab(tab); });
-            view.addEventListener('load', () => updateEngineBar(tab));
+            view.addEventListener('load', () => {
+                updateEngineBar(tab);
+                autoScrollBottomZero();
+            });
             if (activate || !activeTab) activateTab(tab); else view.hidden = true;
             if (target) navigateTo(target, tab);
             return tab;
