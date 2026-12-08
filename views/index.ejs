@@ -363,7 +363,7 @@
             let activeInput = null;
             let originX = 0;
             let originY = 0;
-            let scale = 48; // پیکسل به ازای هر واحد
+            let scale = 48;
             let tracePoint = null;
 
             function compileMath(raw) {
@@ -380,7 +380,6 @@
                     .replace(/\b(x|pi|e)\s*(x|pi|e)\b/g, '$1*$2')
                     .replace(/\bx(sin|cos|tan|cot|asin|acos|atan|sqrt|abs|log|ln|exp|pi|e)\b/g, 'x*$1');
 
-                // تبدیل توان (^) به Math.pow برای جلوگیری از خطای Syntax با علامت منفی
                 let prev;
                 const powRe = /(\b(?:x|pi|e)|\d+(?:\.\d+)?|\([^()]+\))\s*\^\s*(\([^()]+\)|[+-]?(?:\b(?:x|pi|e)|\d+(?:\.\d+)?))/;
                 do {
@@ -449,6 +448,7 @@
 
                 ctx.save();
                 ctx.scale(dpr, dpr);
+                ctx.direction = 'ltr';
                 ctx.fillStyle = '#ffffff';
                 ctx.fillRect(0, 0, w, h);
 
@@ -544,7 +544,6 @@
                             continue;
                         }
                         const py = cy - y * scale;
-                        // جلوگیری از اتصال خطوط مجانب قائم (مثل tan)
                         if (prevPy !== null && Math.abs(py - prevPy) > h * 0.85) {
                             penDown = false;
                         }
@@ -600,7 +599,7 @@
                     inp.type = 'text';
                     inp.className = 'gc-input';
                     inp.value = eq.expr;
-                    inp.placeholder = 'مثلاً: sin(x) یا x^2';
+                    inp.placeholder = 'tan(x), ln(x), x^3...';
                     inp.autocomplete = 'off';
                     inp.autocapitalize = 'off';
                     inp.spellcheck = false;

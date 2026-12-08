@@ -11,6 +11,106 @@
     <link rel="stylesheet" href="/__static/css/persian-font.css">
     <link rel="stylesheet" href="/__static/css/shell.css">
     <link rel="stylesheet" href="/__static/css/error.css">
+    <style>
+        /* استایل‌های داخلی برای جلوگیری از تداخل کش CSS */
+        body.stealth-locked #tab-strip,
+        body.stealth-locked #__engine_bar__,
+        body.stealth-locked #stealth-panic-zone {
+            display: none !important;
+        }
+
+        #stealth-panic-zone {
+            position: fixed;
+            top: 0;
+            left: 32%;
+            width: 36%;
+            height: calc(28px + env(safe-area-inset-top));
+            z-index: 99999;
+            background: transparent;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #tab-strip {
+            position: relative;
+            z-index: 30;
+        }
+
+        .menu-anchor {
+            position: relative;
+            margin-left: auto;
+            flex: none;
+        }
+
+        #more-menu-button {
+            width: 32px;
+            height: 32px;
+            flex: none;
+            display: grid;
+            place-items: center;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: #c0ccc2;
+            cursor: pointer;
+        }
+        #more-menu-button:hover { background: #ffffff1a; }
+        #more-menu-button svg { width: 18px; height: 18px; display: block; }
+
+        #more-menu {
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            min-width: 195px;
+            padding: 6px;
+            border-radius: 12px;
+            background: #1a2421;
+            border: 1px solid #ffffff26;
+            box-shadow: 0 10px 28px #00000080;
+            display: grid;
+            gap: 4px;
+            z-index: 100;
+        }
+        #more-menu[hidden] { display: none !important; }
+
+        #more-menu button {
+            width: 100%;
+            min-height: 40px;
+            padding: 8px 12px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #e7eee7;
+            font: 13px 'Gateway Vazirmatn', system-ui, sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            text-align: right;
+        }
+        #more-menu button:hover { background: #c9ed9c1a; color: #d0edae; }
+        #more-menu button svg { width: 17px; height: 17px; flex: none; color: #abd87c; }
+        #more-menu #menu-close-tg { color: #f2b8b5; }
+        #more-menu #menu-close-tg svg { color: #f2b8b5; }
+
+        #tg-view-layer {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 20;
+            background: #212121;
+        }
+        #tg-view-layer[hidden] { display: none !important; }
+        #tg-view-layer iframe {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+            display: block;
+        }
+    </style>
 </head>
 <body class="stealth-locked">
     <!-- ناحیه اضطراری نامرئی در لبه بالای وسط صفحه -->
@@ -21,7 +121,7 @@
         <button id="new-tab-button" type="button" aria-label="تب جدید" title="تب جدید (Ctrl+T)">+</button>
         <div class="menu-anchor">
             <button id="more-menu-button" type="button" aria-label="منوی بیشتر" title="گزینه‌ها" aria-haspopup="menu" aria-expanded="false">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <circle cx="12" cy="5" r="1.8"/>
                     <circle cx="12" cy="12" r="1.8"/>
                     <circle cx="12" cy="19" r="1.8"/>
@@ -29,15 +129,15 @@
             </button>
             <div id="more-menu" role="menu" dir="rtl" hidden>
                 <button type="button" role="menuitem" id="menu-open-tg">
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 4 3 11.2l6.6 2.4L18 7.5l-6.3 7.3 5.2 3.9L21 4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 4 3 11.2l6.6 2.4L18 7.5l-6.3 7.3 5.2 3.9L21 4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
                     <span id="menu-open-tg-label">تلگرام</span>
                 </button>
                 <button type="button" role="menuitem" id="menu-close-tg" hidden>
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
                     <span>بستن نشست تلگرام</span>
                 </button>
                 <button type="button" role="menuitem" id="menu-lock-cover">
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6v-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6v-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
                     <span>بازگشت به نمودارنگار</span>
                 </button>
             </div>
