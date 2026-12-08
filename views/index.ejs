@@ -6,6 +6,8 @@
     <title>نمودارنگار | ماشین‌حساب مهندسی</title>
     <link rel="stylesheet" href="/__static/css/persian-font.css">
     <link rel="stylesheet" href="/__static/css/style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
     <style>
         :root {
             --gc-bg: #ffffff;
@@ -32,7 +34,6 @@
 
         @media (prefers-color-scheme: dark) {
             :root {
-                /* خاکستری خنثی تلگرام وب + سبز اصلی Gateway */
                 --gc-bg: #181818;
                 --gc-panel: #212121;
                 --gc-subpanel: #1c1c1c;
@@ -57,6 +58,11 @@
         }
 
         html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            min-height: 100% !important;
             background-color: var(--gc-panel) !important;
             color: var(--gc-text) !important;
         }
@@ -72,6 +78,7 @@
             font-family: 'Gateway Vazirmatn', -apple-system, BlinkMacSystemFont, Tahoma, sans-serif;
             user-select: none;
             -webkit-tap-highlight-color: transparent;
+            overflow: hidden;
         }
         #cover-sheet[hidden] { display: none; }
 
@@ -141,12 +148,17 @@
 
         .gc-canvas-wrap {
             position: relative;
-            flex: 1 1 58%;
-            min-height: 220px;
+            flex: 1 1 56%;
+            min-height: 180px;
             background: var(--gc-bg);
             overflow: hidden;
             touch-action: none;
         }
+        #cover-sheet.kb-open .gc-canvas-wrap {
+            flex: 1 1 auto;
+            min-height: 70px;
+        }
+
         #gc-canvas {
             width: 100%;
             height: 100%;
@@ -170,13 +182,17 @@
 
         .gc-panel {
             flex: 0 0 auto;
-            max-height: 44%;
+            max-height: 48%;
             display: flex;
             flex-direction: column;
             background: var(--gc-panel);
             border-top: 1px solid var(--gc-border);
-            padding-bottom: env(safe-area-inset-bottom);
+            padding-bottom: 0;
         }
+        #cover-sheet.kb-open .gc-panel {
+            max-height: 64%;
+        }
+
         @media (min-width: 768px) {
             .gc-panel {
                 width: 340px;
@@ -187,6 +203,7 @@
         }
 
         .gc-keypad {
+            flex: 0 0 auto;
             display: flex;
             gap: 5px;
             padding: 6px 10px;
@@ -216,21 +233,27 @@
 
         .gc-expr-list {
             flex: 1 1 auto;
+            min-height: 0;
             overflow-y: auto;
-            padding: 8px 10px;
+            padding: 8px 10px 12px;
             display: flex;
             flex-direction: column;
             gap: 7px;
         }
         .gc-row {
             display: flex;
-            align-items: center;
-            gap: 8px;
+            flex-direction: column;
+            gap: 4px;
             background: var(--gc-card);
             border: 1px solid var(--gc-border);
             border-radius: 9px;
-            padding: 5px 8px;
+            padding: 6px 8px;
             direction: ltr;
+        }
+        .gc-row-main {
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
         .gc-row.invalid {
             border-color: var(--gc-invalid-border);
@@ -273,7 +296,19 @@
             cursor: pointer;
             padding: 0 4px;
         }
+        .gc-latex-preview {
+            padding: 2px 4px 1px 26px;
+            color: var(--gc-text-sub);
+            overflow-x: auto;
+            white-space: nowrap;
+            border-top: 1px dashed var(--gc-border-light);
+        }
+        .gc-latex-preview:empty { display: none; }
+        .gc-latex-preview .katex { font-size: 13px; }
+        #cover-sheet.kb-open .gc-latex-preview { display: none; }
+
         .gc-add-btn {
+            flex: 0 0 auto;
             margin-top: 2px;
             height: 34px;
             border: 1px dashed var(--gc-border);
@@ -286,8 +321,9 @@
             cursor: pointer;
         }
 
-        /* صفحه شروع Gateway با پس‌زمینه خاکستری خنثی و سبز اصلی */
+        /* صفحه شروع Gateway */
         .page-shell {
+            min-height: 100% !important;
             background: var(--gw-bg) !important;
             color: var(--gw-text) !important;
         }
@@ -484,6 +520,112 @@
             let originY = 0;
             let scale = 48;
             let tracePoint = null;
+
+            function syncCoverWithKeyboard() {
+                if (coverSheet.hidden) return;
+                const vv = window.visualViewport;
+                if (!vv) return;
+                const fullH = window.innerHeight;
+                const kbOpen = vv.height < fullH - 80;
+                coverSheet.classList.toggle('kb-open', kbOpen);
+                if (kbOpen) {
+                    coverSheet.style.top = vv.offsetTop + 'px';
+                    coverSheet.style.bottom = 'auto';
+                    coverSheet.style.height = vv.height + 'px';
+                    if (activeInput) {
+                        const row = activeInput.closest('.gc-row');
+                        if (row) row.scrollIntoView({ block: 'nearest' });
+                    }
+                } else {
+                    coverSheet.style.top = '';
+                    coverSheet.style.bottom = '';
+                    coverSheet.style.height = '';
+                    window.scrollTo(0, 0);
+                }
+                requestAnimationFrame(draw);
+            }
+
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', syncCoverWithKeyboard);
+                window.visualViewport.addEventListener('scroll', syncCoverWithKeyboard);
+            }
+
+            function replaceFuncCall(str, name, replacer) {
+                const re = new RegExp('\\b' + name + '\\s*\\(', 'g');
+                let match;
+                while ((match = re.exec(str)) !== null) {
+                    let depth = 1;
+                    let i = match.index + match[0].length;
+                    while (i < str.length && depth > 0) {
+                        if (str[i] === '(') depth++;
+                        else if (str[i] === ')') depth--;
+                        i++;
+                    }
+                    if (depth !== 0) break;
+                    const inner = str.slice(match.index + match[0].length, i - 1);
+                    const replaced = replacer(inner);
+                    str = str.slice(0, match.index) + replaced + str.slice(i);
+                    re.lastIndex = match.index + replaced.length;
+                }
+                return str;
+            }
+
+            function replaceParenExponents(str) {
+                let idx;
+                while ((idx = str.indexOf('^(')) !== -1) {
+                    let depth = 1;
+                    let i = idx + 2;
+                    while (i < str.length && depth > 0) {
+                        if (str[i] === '(') depth++;
+                        else if (str[i] === ')') depth--;
+                        i++;
+                    }
+                    if (depth !== 0) break;
+                    const inner = str.slice(idx + 2, i - 1);
+                    str = str.slice(0, idx) + '^{' + inner + '}' + str.slice(i);
+                }
+                return str.replace(/\^([a-zA-Z0-9.]+)/g, '^{$1}');
+            }
+
+            function exprToLatex(raw) {
+                let s = String(raw || '').trim();
+                if (!s) return '';
+                s = s.replace(/^[a-zA-Z]\s*\(\s*x\s*\)\s*=/, '').replace(/^y\s*=/, '').trim();
+                if (!s) return '';
+                s = replaceFuncCall(s, 'sqrt', (inner) => `\\sqrt{${inner}}`);
+                s = replaceFuncCall(s, 'abs', (inner) => `\\left|${inner}\\right|`);
+                s = replaceFuncCall(s, 'exp', (inner) => `e^{${inner}}`);
+                s = replaceParenExponents(s);
+                s = s.replace(/(\d)\s*\*\s*(\d)/g, '$1 \\cdot $2');
+                s = s.replace(/\s*\*\s*/g, '');
+                s = s.replace(/\basin\b/g, '\\arcsin')
+                     .replace(/\bacos\b/g, '\\arccos')
+                     .replace(/\batan\b/g, '\\arctan')
+                     .replace(/\b(sin|cos|tan|cot|log|ln)\b/g, '\\$1')
+                     .replace(/\bpi\b/g, '\\pi');
+                return s;
+            }
+
+            function renderLatexPreview(el, eq, idx) {
+                if (!el) return;
+                if (typeof window.katex === 'undefined' || !eq.valid || !eq.expr.trim()) {
+                    el.innerHTML = '';
+                    return;
+                }
+                const tex = exprToLatex(eq.expr);
+                if (!tex) {
+                    el.innerHTML = '';
+                    return;
+                }
+                try {
+                    window.katex.render(`y_{${idx + 1}} = ${tex}`, el, {
+                        throwOnError: false,
+                        displayMode: false
+                    });
+                } catch {
+                    el.innerHTML = '';
+                }
+            }
 
             function compileMath(raw) {
                 let s = String(raw || '').trim().toLowerCase();
@@ -701,6 +843,9 @@
                     const row = document.createElement('div');
                     row.className = 'gc-row' + (eq.valid ? '' : ' invalid');
 
+                    const rowMain = document.createElement('div');
+                    rowMain.className = 'gc-row-main';
+
                     const dot = document.createElement('button');
                     dot.type = 'button';
                     dot.className = 'gc-dot' + (eq.visible ? '' : ' off');
@@ -724,13 +869,26 @@
                     inp.autocomplete = 'off';
                     inp.autocapitalize = 'off';
                     inp.spellcheck = false;
-                    inp.addEventListener('focus', () => { activeInput = inp; });
+
+                    const preview = document.createElement('div');
+                    preview.className = 'gc-latex-preview';
+                    renderLatexPreview(preview, eq, idx);
+
+                    inp.addEventListener('focus', () => {
+                        activeInput = inp;
+                        setTimeout(syncCoverWithKeyboard, 80);
+                        setTimeout(syncCoverWithKeyboard, 260);
+                    });
+                    inp.addEventListener('blur', () => {
+                        setTimeout(syncCoverWithKeyboard, 120);
+                    });
                     inp.addEventListener('input', () => {
                         eq.expr = inp.value;
                         const res = compileMath(eq.expr);
                         eq.fn = res.fn;
                         eq.valid = res.valid;
                         row.classList.toggle('invalid', !eq.valid);
+                        renderLatexPreview(preview, eq, idx);
                         tracePoint = null;
                         readout.hidden = true;
                         draw();
@@ -752,7 +910,8 @@
                         draw();
                     });
 
-                    row.append(dot, prefix, inp, del);
+                    rowMain.append(dot, prefix, inp, del);
+                    row.append(rowMain, preview);
                     exprListEl.appendChild(row);
                 });
 
@@ -910,6 +1069,7 @@
             });
 
             window.addEventListener('resize', draw);
+            window.addEventListener('load', renderEquations);
             rebuildAll();
             renderEquations();
             requestAnimationFrame(draw);

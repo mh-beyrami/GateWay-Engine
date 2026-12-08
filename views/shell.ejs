@@ -54,36 +54,14 @@
             color: var(--text-primary) !important;
         }
 
-        body.stealth-locked #tab-strip,
-        body.stealth-locked #__engine_bar__,
-        body.stealth-locked #stealth-panic-zone {
-            display: none !important;
-        }
-
-        #stealth-panic-zone {
-            position: fixed;
-            top: 0;
-            left: 32%;
-            width: 36%;
-            height: calc(28px + env(safe-area-inset-top));
-            z-index: 99999;
-            background: transparent;
-            touch-action: manipulation;
-            -webkit-tap-highlight-color: transparent;
-        }
-
         #tab-strip {
-            position: relative;
-            z-index: 30;
             background-color: var(--bg-chrome) !important;
             backdrop-filter: none !important;
             -webkit-backdrop-filter: none !important;
             border-bottom: 1px solid var(--border-subtle);
         }
 
-        .tab {
-            color: var(--text-secondary) !important;
-        }
+        .tab { color: var(--text-secondary) !important; }
         .tab[aria-selected="true"] {
             background: var(--bg-surface) !important;
             color: var(--text-primary) !important;
@@ -97,100 +75,32 @@
             outline: 2px solid var(--accent) !important;
         }
 
-        #new-tab-button, .close-tab {
-            color: var(--text-secondary) !important;
-        }
+        #new-tab-button, .close-tab { color: var(--text-secondary) !important; }
         #new-tab-button:hover, .close-tab:hover, #more-menu-button:hover {
             background: var(--bg-hover) !important;
             color: var(--text-primary) !important;
         }
 
-        .menu-anchor {
-            position: relative;
-            margin-left: auto;
-            flex: none;
-        }
-
-        #more-menu-button {
-            width: 32px;
-            height: 32px;
-            flex: none;
-            display: grid;
-            place-items: center;
-            border: 0;
-            border-radius: 6px;
-            background: transparent;
-            color: var(--text-secondary);
-            cursor: pointer;
-        }
-        #more-menu-button svg { width: 18px; height: 18px; display: block; }
-
         #more-menu {
-            position: absolute;
-            top: calc(100% + 6px);
-            right: 0;
-            min-width: 195px;
-            padding: 6px;
-            border-radius: 12px;
-            background: var(--bg-chrome);
-            border: 1px solid var(--border-subtle);
-            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
-            display: grid;
-            gap: 4px;
-            z-index: 100;
+            background: var(--bg-chrome) !important;
+            border: 1px solid var(--border-subtle) !important;
         }
-        #more-menu[hidden] { display: none !important; }
-
-        #more-menu button {
-            width: 100%;
-            min-height: 40px;
-            padding: 8px 12px;
-            border: 0;
-            border-radius: 8px;
-            background: transparent;
-            color: var(--text-primary);
-            font: 13px 'Gateway Vazirmatn', system-ui, sans-serif;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            cursor: pointer;
-            text-align: right;
-        }
+        #more-menu button { color: var(--text-primary) !important; }
         #more-menu button:hover {
-            background: var(--accent-soft);
-            color: var(--accent);
+            background: var(--accent-soft) !important;
+            color: var(--accent) !important;
         }
-        #more-menu button svg {
-            width: 17px;
-            height: 17px;
-            flex: none;
-            color: var(--accent);
-        }
+        #more-menu button svg { color: var(--accent) !important; }
         #more-menu #menu-close-tg,
         #more-menu #menu-close-tg svg {
-            color: var(--danger);
+            color: var(--danger) !important;
         }
 
         #views, #local-error, .gateway-view {
             background: var(--bg-main) !important;
         }
-
         #tg-view-layer {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 20;
-            background: var(--bg-chrome);
-        }
-        #tg-view-layer[hidden] { display: none !important; }
-        #tg-view-layer iframe {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            border: 0;
-            display: block;
+            background: var(--bg-chrome) !important;
         }
 
         #__engine_bar__ {
@@ -214,12 +124,8 @@
         #__engine_bar__ form:focus-within {
             border-color: var(--accent) !important;
         }
-        #__engine_bar__ input {
-            color: var(--text-primary) !important;
-        }
-        #__engine_bar__ input::placeholder {
-            color: var(--text-muted) !important;
-        }
+        #__engine_bar__ input { color: var(--text-primary) !important; }
+        #__engine_bar__ input::placeholder { color: var(--text-muted) !important; }
         #__engine_bar__ .home-btn {
             color: var(--accent) !important;
             background: var(--accent-soft) !important;
@@ -350,40 +256,39 @@
         darkMediaQuery.addEventListener('change', syncSystemStatusBar);
         syncSystemStatusBar();
 
-        // ریست کردن اسکرول باقی‌مانده WebKit فقط بعد از بسته شدن کامل کیبورد
-        let maxViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-
-        function snapOuterViewportWhenKeyboardClosed() {
+        function syncOuterViewport() {
             const vv = window.visualViewport;
-            const currentH = vv ? vv.height : window.innerHeight;
-            if (currentH > maxViewportHeight) maxViewportHeight = currentH;
-            // تا وقتی کیبورد باز است هیچ دخالتی نمی‌کنیم
-            if (currentH < maxViewportHeight - 60) return;
+            if (!vv) return;
+            const fullH = window.innerHeight;
+            const kbOpen = vv.height < fullH - 80;
 
-            const offsetTop = vv ? vv.offsetTop : 0;
-            if (window.scrollY !== 0 || document.documentElement.scrollTop !== 0 || document.body.scrollTop !== 0 || offsetTop !== 0) {
-                window.scrollTo(0, 1);
-                requestAnimationFrame(() => {
+            if (isTgActive && kbOpen) {
+                document.body.style.bottom = 'auto';
+                document.body.style.height = vv.height + 'px';
+                window.scrollTo(0, 0);
+            } else {
+                if (document.body.style.height || document.body.style.bottom) {
+                    document.body.style.height = '';
+                    document.body.style.bottom = '';
+                }
+                if (!kbOpen && (window.scrollY !== 0 || vv.offsetTop !== 0)) {
                     window.scrollTo(0, 0);
-                    document.documentElement.scrollTop = 0;
-                    document.body.scrollTop = 0;
-                });
+                }
             }
         }
 
         if (window.visualViewport) {
             window.visualViewport.addEventListener('resize', () => {
-                snapOuterViewportWhenKeyboardClosed();
-                setTimeout(snapOuterViewportWhenKeyboardClosed, 150);
-                setTimeout(snapOuterViewportWhenKeyboardClosed, 320);
+                syncOuterViewport();
+                setTimeout(syncOuterViewport, 160);
             });
-            window.visualViewport.addEventListener('scroll', snapOuterViewportWhenKeyboardClosed);
+            window.visualViewport.addEventListener('scroll', syncOuterViewport);
         }
-        window.addEventListener('scroll', snapOuterViewportWhenKeyboardClosed, { passive: true });
-        window.addEventListener('orientationchange', () => {
-            maxViewportHeight = 0;
-            setTimeout(snapOuterViewportWhenKeyboardClosed, 300);
-        });
+        window.addEventListener('scroll', () => {
+            if (!window.visualViewport || window.visualViewport.height >= window.innerHeight - 80) {
+                window.scrollTo(0, 0);
+            }
+        }, { passive: true });
 
         const loadMessages = {
             idle: '',
@@ -438,6 +343,7 @@
             document.body.classList.add('stealth-locked');
             document.title = 'نمودارنگار';
             syncSystemStatusBar();
+            syncOuterViewport();
             syncBar();
         }
 
@@ -476,6 +382,7 @@
             isTgActive = true;
             updateTgMenuState();
             syncSystemStatusBar();
+            syncOuterViewport();
             syncBar();
         }
 
@@ -484,6 +391,7 @@
             isTgActive = false;
             updateTgMenuState();
             syncSystemStatusBar();
+            syncOuterViewport();
             syncBar();
         }
 
@@ -493,6 +401,7 @@
             isTgActive = false;
             updateTgMenuState();
             syncSystemStatusBar();
+            syncOuterViewport();
             syncBar();
         }
 
