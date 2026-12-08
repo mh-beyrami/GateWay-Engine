@@ -216,6 +216,7 @@
                 </svg>
             </button>
             <div id="more-menu" role="menu" dir="rtl" hidden>
+                <button type="button" role="menuitem" id="menu-viewport-debug">نمایش یا پنهان کردن اندازهٔ صفحه</button>
                 <button type="button" role="menuitem" id="menu-open-tg">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 4 3 11.2l6.6 2.4L18 7.5l-6.3 7.3 5.2 3.9L21 4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
                     <span id="menu-open-tg-label">تلگرام</span>
@@ -962,6 +963,13 @@
             }
         });
         createTab();
+        const toggleViewportDebug = () =>
+            import('/__static/js/viewport-debug.js').then(({ showViewportDebug }) => showViewportDebug());
+        document.getElementById('menu-viewport-debug').addEventListener('click', () => {
+            setMenuOpen(false);
+            toggleViewportDebug();
+        });
+        if (new URLSearchParams(location.search).has('viewport-debug')) toggleViewportDebug();
     </script>
 </body>
 </html>
