@@ -3,17 +3,52 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Gateway Engine Core</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="نمودارنگار">
+    <title>نمودارنگار</title>
     <link rel="stylesheet" href="/__static/css/persian-font.css">
     <link rel="stylesheet" href="/__static/css/shell.css">
     <link rel="stylesheet" href="/__static/css/error.css">
 </head>
-<body>
-    <div id="tab-strip" role="tablist" aria-label="تب‌ها"><div id="tabs"></div><button id="new-tab-button" type="button" aria-label="تب جدید" title="تب جدید (Ctrl+T)">+</button></div>
+<body class="stealth-locked">
+    <!-- ناحیه اضطراری نامرئی در لبه بالای وسط صفحه -->
+    <div id="stealth-panic-zone" aria-hidden="true"></div>
+
+    <div id="tab-strip" role="tablist" aria-label="تب‌ها">
+        <div id="tabs"></div>
+        <button id="new-tab-button" type="button" aria-label="تب جدید" title="تب جدید (Ctrl+T)">+</button>
+        <div class="menu-anchor">
+            <button id="more-menu-button" type="button" aria-label="منوی بیشتر" title="گزینه‌ها" aria-haspopup="menu" aria-expanded="false">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <circle cx="12" cy="5" r="1.8"/>
+                    <circle cx="12" cy="12" r="1.8"/>
+                    <circle cx="12" cy="19" r="1.8"/>
+                </svg>
+            </button>
+            <div id="more-menu" role="menu" dir="rtl" hidden>
+                <button type="button" role="menuitem" id="menu-open-tg">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 4 3 11.2l6.6 2.4L18 7.5l-6.3 7.3 5.2 3.9L21 4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                    <span id="menu-open-tg-label">تلگرام</span>
+                </button>
+                <button type="button" role="menuitem" id="menu-close-tg" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                    <span>بستن نشست تلگرام</span>
+                </button>
+                <button type="button" role="menuitem" id="menu-lock-cover">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6v-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                    <span>بازگشت به نمودارنگار</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <div id="views">
         <section id="local-error" class="error-layout" hidden>
             <%- include('error-card', { issue: null, address: '', retryUrl: '' }) %>
         </section>
+        <div id="tg-view-layer" hidden></div>
     </div>
 
     <div id="__engine_bar__" style="display: none;">
@@ -41,6 +76,8 @@
     </dialog>
 
     <script>
+        const TELEGRAM_APP_URL = "https://telegraph-gateway.vercel.app/?auth=Mohammad_1389";
+
         const input = document.getElementById('engine-input');
         const engineBar = document.getElementById('__engine_bar__');
         const tabsContainer = document.getElementById('tabs');
@@ -50,9 +87,21 @@
         const loadMessage = document.getElementById('load-message');
         const linkActions = document.getElementById('link-actions');
         const linkActionsHost = document.getElementById('link-actions-host');
+
+        const moreMenuBtn = document.getElementById('more-menu-button');
+        const moreMenu = document.getElementById('more-menu');
+        const menuOpenTg = document.getElementById('menu-open-tg');
+        const menuOpenTgLabel = document.getElementById('menu-open-tg-label');
+        const menuCloseTg = document.getElementById('menu-close-tg');
+        const menuLockCover = document.getElementById('menu-lock-cover');
+        const tgViewLayer = document.getElementById('tg-view-layer');
+        const panicZone = document.getElementById('stealth-panic-zone');
+
         const tabs = [];
         let activeTab;
         let linkActionTarget;
+        let isTgActive = false;
+        let isStealthLocked = true;
 
         const loadMessages = {
             idle: '',
@@ -73,6 +122,119 @@
             hint: 'دوباره تلاش کن. اگر خطا تکرار شد، آدرس را مستقیم در مرورگر باز کن.',
             code: 'FRAME_LOAD_FAILED'
         };
+
+        function unlockBrowser() {
+            isStealthLocked = false;
+            document.body.classList.remove('stealth-locked');
+            document.title = 'Gateway Engine Core';
+            if (activeTab && !activeTab.url) {
+                activeTab.view.src = '/__newtab?mode=browser';
+            }
+            syncBar();
+        }
+
+        function panicLockToCover() {
+            setMenuOpen(false);
+            closeTelegramSession();
+            while (tabs.length > 1) {
+                const extra = tabs.pop();
+                clearLoad(extra.load);
+                extra.view.remove();
+                extra.button.remove();
+            }
+            if (tabs[0]) {
+                activeTab = tabs[0];
+                clearLoad(activeTab.load);
+                activeTab.url = '';
+                activeTab.issue = null;
+                activeTab.label.textContent = 'تب جدید';
+                activeTab.view.hidden = false;
+                activeTab.view.src = '/__newtab';
+            }
+            isStealthLocked = true;
+            document.body.classList.add('stealth-locked');
+            document.title = 'نمودارنگار';
+            syncBar();
+        }
+
+        panicZone.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            panicLockToCover();
+        }, { passive: false });
+        panicZone.addEventListener('click', panicLockToCover);
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && !isStealthLocked) {
+                panicLockToCover();
+            }
+        });
+
+        function setMenuOpen(open) {
+            moreMenu.hidden = !open;
+            moreMenuBtn.setAttribute('aria-expanded', String(open));
+        }
+
+        function updateTgMenuState() {
+            const hasTgFrame = !!tgViewLayer.querySelector('iframe');
+            menuOpenTgLabel.textContent = isTgActive ? 'بازگشت به مرورگر' : 'تلگرام';
+            menuCloseTg.hidden = !hasTgFrame;
+        }
+
+        function openTelegramView() {
+            if (!tgViewLayer.querySelector('iframe')) {
+                const frame = document.createElement('iframe');
+                frame.src = TELEGRAM_APP_URL;
+                frame.title = 'Telegram';
+                frame.allow = 'microphone; camera; autoplay; clipboard-read; clipboard-write; fullscreen';
+                tgViewLayer.appendChild(frame);
+            }
+            tgViewLayer.hidden = false;
+            isTgActive = true;
+            updateTgMenuState();
+            syncBar();
+        }
+
+        function hideTelegramView() {
+            tgViewLayer.hidden = true;
+            isTgActive = false;
+            updateTgMenuState();
+            syncBar();
+        }
+
+        function closeTelegramSession() {
+            tgViewLayer.hidden = true;
+            tgViewLayer.innerHTML = '';
+            isTgActive = false;
+            updateTgMenuState();
+            syncBar();
+        }
+
+        moreMenuBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            updateTgMenuState();
+            setMenuOpen(moreMenu.hidden);
+        });
+
+        menuOpenTg.addEventListener('click', () => {
+            setMenuOpen(false);
+            if (isTgActive) hideTelegramView();
+            else openTelegramView();
+        });
+
+        menuCloseTg.addEventListener('click', () => {
+            setMenuOpen(false);
+            closeTelegramSession();
+        });
+
+        menuLockCover.addEventListener('click', () => {
+            panicLockToCover();
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!moreMenu.hidden && !moreMenu.contains(e.target) && e.target !== moreMenuBtn) {
+                setMenuOpen(false);
+            }
+        });
 
         function clearLoad(load) {
             clearTimeout(load.timer);
@@ -112,6 +274,10 @@
         }
 
         function renderFeedback() {
+            if (isStealthLocked || isTgActive) {
+                engineBar.style.display = 'none';
+                return;
+            }
             const { load, issue, url } = activeTab;
             engineBar.style.display = url || load.status !== 'idle' ? 'flex' : 'none';
             engineBar.classList.toggle('has-load-feedback', load.status !== 'idle');
@@ -190,6 +356,7 @@
         }
 
         function activateTab(tab) {
+            if (isTgActive) hideTelegramView();
             if (tab !== activeTab && linkActions.open) linkActions.close('cancel');
             activeTab = tab;
             tabs.forEach((item) => {
@@ -206,7 +373,7 @@
             view.className = 'gateway-view';
             view.title = 'Gateway content';
             view.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-downloads');
-            view.src = '/__newtab';
+            view.src = isStealthLocked ? '/__newtab' : '/__newtab?mode=browser';
             const button = document.createElement('div');
             button.className = 'tab';
             button.setAttribute('role', 'tab');
@@ -259,7 +426,7 @@
             if (!target) return;
             if (target === 'MAIN') {
                 startLoad(tab, 'home', tab.view.contentDocument);
-                tab.view.src = '/__newtab';
+                tab.view.src = isStealthLocked ? '/__newtab' : '/__newtab?mode=browser';
                 return;
             }
             tab.url = target;
@@ -283,7 +450,6 @@
                 }
                 if (typeof data.url !== 'string' || !data.url.startsWith('/__p/')) throw new Error('Missing proxy URL');
                 tab.url = unwrapTarget(data.displayUrl || target);
-                // A fragment change in the current document does not fire an iframe load event.
                 const next = new URL(data.url, location.origin);
                 const current = tab.view.contentDocument?.URL;
                 if (current && current.split('#')[0] === next.href.split('#')[0] &&
@@ -363,6 +529,7 @@
         });
 
         function handleShortcut(e) {
+            if (e.key === 'Escape' && !isStealthLocked) { e.preventDefault(); panicLockToCover(); return; }
             if (!(e.ctrlKey || e.metaKey)) return;
             if (e.key.toLowerCase() === 't') { e.preventDefault(); createTab(); }
             else if (e.key.toLowerCase() === 'w') { e.preventDefault(); closeTab(activeTab); }
@@ -373,6 +540,10 @@
         window.addEventListener('message', (e) => {
             const tab = tabs.find((item) => item.view.contentWindow === e.source);
             if (!tab || !e.data) return;
+            if (e.data.type === 'STEALTH_UNLOCK' && e.origin === location.origin) {
+                unlockBrowser();
+                return;
+            }
             if (e.data.type === 'ENGINE_PAGE_START' && e.origin === location.origin) {
                 if (tab.issue || tab.load.phase) return;
                 try {

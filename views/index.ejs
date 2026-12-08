@@ -2,15 +2,275 @@
 <html lang="fa" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Gateway | صفحهٔ شروع</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>نمودارنگار | ماشین‌حساب مهندسی</title>
     <link rel="stylesheet" href="/__static/css/persian-font.css">
     <link rel="stylesheet" href="/__static/css/style.css">
+    <style>
+        /* پوسته نمودارنگار (Desmos-style) */
+        #cover-sheet {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+            color: #1e293b;
+            font-family: 'Gateway Vazirmatn', -apple-system, BlinkMacSystemFont, Tahoma, sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        #cover-sheet[hidden] { display: none; }
+
+        #cover-unlock-zone {
+            position: fixed;
+            top: env(safe-area-inset-top, 0px);
+            left: 0;
+            width: 52px;
+            height: 46px;
+            z-index: 70;
+            background: transparent;
+        }
+
+        .gc-topbar {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .gc-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 15px;
+            color: #0f172a;
+        }
+        .gc-brand svg {
+            width: 22px;
+            height: 22px;
+            color: #2563eb;
+        }
+        .gc-controls {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .gc-btn {
+            height: 32px;
+            padding: 0 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #ffffff;
+            color: #334155;
+            font: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .gc-btn:active { background: #e2e8f0; }
+
+        .gc-workspace {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        @media (min-width: 768px) {
+            .gc-workspace { flex-direction: row-reverse; }
+        }
+
+        .gc-canvas-wrap {
+            position: relative;
+            flex: 1 1 58%;
+            min-height: 220px;
+            background: #ffffff;
+            overflow: hidden;
+            touch-action: none;
+        }
+        #gc-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        #gc-readout {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            direction: ltr;
+            font-family: "SF Mono", Menlo, Consolas, monospace;
+            font-size: 12px;
+            background: rgba(15, 23, 42, 0.86);
+            color: #f8fafc;
+            padding: 4px 9px;
+            border-radius: 6px;
+            pointer-events: none;
+        }
+        #gc-readout[hidden] { display: none; }
+
+        .gc-panel {
+            flex: 0 0 auto;
+            max-height: 44%;
+            display: flex;
+            flex-direction: column;
+            background: #f8fafc;
+            border-top: 1px solid #cbd5e1;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        @media (min-width: 768px) {
+            .gc-panel {
+                width: 340px;
+                max-height: none;
+                border-top: 0;
+                border-left: 1px solid #cbd5e1;
+            }
+        }
+
+        .gc-keypad {
+            display: flex;
+            gap: 5px;
+            padding: 6px 10px;
+            overflow-x: auto;
+            background: #f1f5f9;
+            border-bottom: 1px solid #e2e8f0;
+            direction: ltr;
+        }
+        .gc-key {
+            flex: 0 0 auto;
+            min-width: 34px;
+            height: 28px;
+            padding: 0 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            background: #ffffff;
+            color: #0f172a;
+            font-family: "SF Mono", Menlo, Consolas, monospace;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .gc-key:active { background: #dbeafe; border-color: #3b82f6; }
+
+        .gc-expr-list {
+            flex: 1 1 auto;
+            overflow-y: auto;
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .gc-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            padding: 5px 8px;
+            direction: ltr;
+        }
+        .gc-row.invalid { border-color: #ef4444; background: #fef2f2; }
+        .gc-dot {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 2px solid currentColor;
+            cursor: pointer;
+            flex: none;
+            padding: 0;
+        }
+        .gc-dot.off { background: transparent !important; }
+        .gc-prefix {
+            font-family: "SF Mono", Menlo, Consolas, monospace;
+            font-size: 13px;
+            color: #64748b;
+            font-weight: 600;
+        }
+        .gc-input {
+            flex: 1;
+            min-width: 0;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            font-family: "SF Mono", Menlo, Consolas, monospace;
+            font-size: 14px;
+            color: #0f172a;
+            user-select: text;
+        }
+        .gc-del {
+            border: 0;
+            background: transparent;
+            color: #94a3b8;
+            font-size: 18px;
+            line-height: 1;
+            cursor: pointer;
+            padding: 0 4px;
+        }
+        .gc-add-btn {
+            margin-top: 2px;
+            height: 34px;
+            border: 1px dashed #94a3b8;
+            border-radius: 8px;
+            background: transparent;
+            color: #475569;
+            font: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+    </style>
 </head>
 <body>
-    <div class="page-shell">
+    <!-- لایه ۱: نمودارنگار ریاضی (پوشش پیش‌فرض) -->
+    <div id="cover-sheet">
+        <div id="cover-unlock-zone" aria-hidden="true"></div>
+        <header class="gc-topbar">
+            <div class="gc-brand" id="cover-title">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M3 17c3-10 6-10 9 0s6 10 9 0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M3 12h18M12 3v18" stroke="currentColor" stroke-width="1.2" opacity="0.35"/></svg>
+                <span>نمودارنگار</span>
+            </div>
+            <div class="gc-controls">
+                <button type="button" class="gc-btn" id="gc-zoom-in" title="بزرگ‌نمایی">+</button>
+                <button type="button" class="gc-btn" id="gc-zoom-out" title="کوچک‌نمایی">−</button>
+                <button type="button" class="gc-btn" id="gc-reset">تنظیم دید</button>
+            </div>
+        </header>
+
+        <div class="gc-workspace">
+            <div class="gc-canvas-wrap" id="gc-canvas-wrap">
+                <canvas id="gc-canvas"></canvas>
+                <div id="gc-readout" hidden></div>
+            </div>
+
+            <aside class="gc-panel">
+                <div class="gc-keypad" id="gc-keypad">
+                    <button type="button" class="gc-key" data-ins="x">x</button>
+                    <button type="button" class="gc-key" data-ins="^">^</button>
+                    <button type="button" class="gc-key" data-ins="sin(">sin</button>
+                    <button type="button" class="gc-key" data-ins="cos(">cos</button>
+                    <button type="button" class="gc-key" data-ins="tan(">tan</button>
+                    <button type="button" class="gc-key" data-ins="sqrt(">√</button>
+                    <button type="button" class="gc-key" data-ins="abs(">|x|</button>
+                    <button type="button" class="gc-key" data-ins="ln(">ln</button>
+                    <button type="button" class="gc-key" data-ins="pi">π</button>
+                    <button type="button" class="gc-key" data-ins="(">(</button>
+                    <button type="button" class="gc-key" data-ins=")">)</button>
+                </div>
+                <div class="gc-expr-list" id="gc-expr-list"></div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- لایه ۲: صفحه شروع واقعی Gateway (بعد از باز شدن قفل) -->
+    <div class="page-shell" id="browser-home" hidden>
         <header class="topbar">
-            <a class="brand" href="/__newtab" aria-label="Gateway">
+            <a class="brand" href="/__newtab?mode=browser" aria-label="Gateway">
                 <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M7 22V10.5L16 5l9 5.5V22l-9 5-9-5Z" stroke="currentColor" stroke-width="1.7"/><path d="m12 18 4-4 4 4M16 14v9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                 <span class="brand-name" dir="ltr">gateway<span>.</span></span>
             </a>
@@ -23,11 +283,11 @@
             <h1>از اینجا، <em>هر جایی.</em></h1>
             <p class="intro">جست‌وجو کن، آدرس وارد کن و راه خودت رو پیدا کن.</p>
 
-        <form class="search-box" id="search-form">
-            <svg class="search-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.3" stroke="currentColor" stroke-width="1.7"/><path d="m15.5 15.5 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-            <input id="search-input" type="text" dir="auto" placeholder="جست‌وجو یا وارد کردن آدرس..." autocomplete="off" required aria-label="جست‌وجو یا وارد کردن آدرس">
-            <button type="submit" class="search-submit" aria-label="برو"><span>برو</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M19 12H5m0 0 6-6m-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        </form>
+            <form class="search-box" id="search-form">
+                <svg class="search-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.3" stroke="currentColor" stroke-width="1.7"/><path d="m15.5 15.5 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                <input id="search-input" type="text" dir="auto" placeholder="جست‌وجو یا وارد کردن آدرس..." autocomplete="off" required aria-label="جست‌وجو یا وارد کردن آدرس">
+                <button type="submit" class="search-submit" aria-label="برو"><span>برو</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M19 12H5m0 0 6-6m-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </form>
             <div class="search-hint"><span class="hint-dot"></span> هر چیزی که دنبالش هستی، از همین‌جا شروع می‌شه.</div>
             <div class="divider"><span></span><p>دسترسی سریع</p><span></span></div>
             <div class="shortcuts" aria-label="دسترسی سریع">
@@ -38,7 +298,503 @@
         </main>
         <footer class="footer"><span dir="ltr">GATEWAY ENGINE <i> / </i> WEB EXPLORER</span><span>یه جای تازه برای شروع <span class="footer-star">✳</span></span></footer>
     </div>
+
     <script>
+        const isBrowserMode = new URLSearchParams(location.search).get('mode') === 'browser';
+        const coverSheet = document.getElementById('cover-sheet');
+        const browserHome = document.getElementById('browser-home');
+
+        if (isBrowserMode) {
+            coverSheet.hidden = true;
+            browserHome.hidden = false;
+            document.title = 'Gateway | صفحهٔ شروع';
+        } else {
+            coverSheet.hidden = false;
+            browserHome.hidden = true;
+        }
+
+        function requestUnlock() {
+            parent.postMessage({ type: 'STEALTH_UNLOCK' }, '*');
+        }
+
+        // ۱. دابل‌تپ گوشه بالا-چپ
+        let lastTap = 0;
+        const unlockZone = document.getElementById('cover-unlock-zone');
+        unlockZone.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            const now = Date.now();
+            if (now - lastTap < 380) {
+                lastTap = 0;
+                requestUnlock();
+            } else {
+                lastTap = now;
+            }
+        }, { passive: false });
+        unlockZone.addEventListener('dblclick', requestUnlock);
+
+        // ۲. سه ضربه سریع روی تیتر نمودارنگار
+        let titleTaps = 0;
+        let titleTimer = null;
+        document.getElementById('cover-title').addEventListener('click', () => {
+            titleTaps++;
+            clearTimeout(titleTimer);
+            if (titleTaps >= 3) {
+                titleTaps = 0;
+                requestUnlock();
+            } else {
+                titleTimer = setTimeout(() => { titleTaps = 0; }, 450);
+            }
+        });
+
+        // ================= موتور رسم نمودار (Desmos-lite) =================
+        (function initGraphCalc() {
+            const canvas = document.getElementById('gc-canvas');
+            const wrap = document.getElementById('gc-canvas-wrap');
+            const readout = document.getElementById('gc-readout');
+            const exprListEl = document.getElementById('gc-expr-list');
+            const ctx = canvas.getContext('2d');
+
+            const palette = ['#2563eb', '#dc2626', '#16a34a', '#9333ea', '#ea580c', '#0891b2'];
+            let equations = [
+                { expr: 'sin(x) + 0.5*cos(2*x)', color: palette[0], visible: true, fn: null, valid: true },
+                { expr: '0.25*x^2 - 2', color: palette[1], visible: true, fn: null, valid: true },
+                { expr: '', color: palette[2], visible: true, fn: null, valid: true }
+            ];
+            let activeInput = null;
+            let originX = 0;
+            let originY = 0;
+            let scale = 48; // پیکسل به ازای هر واحد
+            let tracePoint = null;
+
+            function compileMath(raw) {
+                let s = String(raw || '').trim().toLowerCase();
+                if (!s) return { fn: null, valid: true };
+                s = s.replace(/^[a-z]\s*\(\s*x\s*\)\s*=/, '').replace(/^y\s*=/, '').trim();
+                if (!s) return { fn: null, valid: true };
+                if (/[^0-9a-z+\-*/^().,\s]/.test(s)) return { fn: null, valid: false };
+
+                s = s
+                    .replace(/(\d)([a-z(])/g, '$1*$2')
+                    .replace(/(\))([0-9a-z(])/g, '$1*$2')
+                    .replace(/\b(x|pi|e)\s*\(/g, '$1*(')
+                    .replace(/\b(x|pi|e)\s*(x|pi|e)\b/g, '$1*$2')
+                    .replace(/\bx(sin|cos|tan|cot|asin|acos|atan|sqrt|abs|log|ln|exp|pi|e)\b/g, 'x*$1');
+
+                // تبدیل توان (^) به Math.pow برای جلوگیری از خطای Syntax با علامت منفی
+                let prev;
+                const powRe = /(\b(?:x|pi|e)|\d+(?:\.\d+)?|\([^()]+\))\s*\^\s*(\([^()]+\)|[+-]?(?:\b(?:x|pi|e)|\d+(?:\.\d+)?))/;
+                do {
+                    prev = s;
+                    s = s.replace(powRe, 'Math.pow($1,$2)');
+                } while (s !== prev);
+                if (s.includes('^')) return { fn: null, valid: false };
+
+                const tokens = {
+                    sin: 'Math.sin', cos: 'Math.cos', tan: 'Math.tan',
+                    cot: '(1/Math.tan)', asin: 'Math.asin', acos: 'Math.acos',
+                    atan: 'Math.atan', sqrt: 'Math.sqrt', abs: 'Math.abs',
+                    log: 'Math.log10', ln: 'Math.log', exp: 'Math.exp',
+                    pi: 'Math.PI', e: 'Math.E'
+                };
+
+                try {
+                    s = s.replace(/\b([a-z]+)\b/g, (m) => {
+                        if (m === 'x') return 'x';
+                        if (tokens[m]) return tokens[m];
+                        throw new Error('bad token');
+                    });
+                    const fn = new Function('x', `"use strict"; return (${s});`);
+                    fn(1);
+                    return { fn, valid: true };
+                } catch {
+                    return { fn: null, valid: false };
+                }
+            }
+
+            function rebuildAll() {
+                equations.forEach((eq) => {
+                    const res = compileMath(eq.expr);
+                    eq.fn = res.fn;
+                    eq.valid = res.valid;
+                });
+            }
+
+            function niceStep(pxTarget) {
+                const raw = pxTarget / scale;
+                const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+                const norm = raw / mag;
+                if (norm < 1.5) return 1 * mag;
+                if (norm < 3.5) return 2 * mag;
+                if (norm < 7.5) return 5 * mag;
+                return 10 * mag;
+            }
+
+            function formatTick(v, step) {
+                if (Math.abs(v) < step * 1e-6) return '0';
+                const decimals = Math.max(0, -Math.floor(Math.log10(step)) + 1);
+                return Number(v.toFixed(decimals)).toString();
+            }
+
+            function draw() {
+                const rect = wrap.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                const w = rect.width;
+                const h = rect.height;
+                if (!w || !h) return;
+
+                if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+                    canvas.width = Math.round(w * dpr);
+                    canvas.height = Math.round(h * dpr);
+                }
+
+                ctx.save();
+                ctx.scale(dpr, dpr);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, w, h);
+
+                const cx = w / 2 + originX;
+                const cy = h / 2 + originY;
+                const step = niceStep(68);
+                const subStep = step / 5;
+
+                // خطوط فرعی شبکه
+                ctx.strokeStyle = '#f1f5f9';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                const xMin = -cx / scale;
+                const xMax = (w - cx) / scale;
+                const yMin = (cy - h) / scale;
+                const yMax = cy / scale;
+
+                for (let x = Math.floor(xMin / subStep) * subStep; x <= xMax; x += subStep) {
+                    const px = cx + x * scale;
+                    ctx.moveTo(px, 0);
+                    ctx.lineTo(px, h);
+                }
+                for (let y = Math.floor(yMin / subStep) * subStep; y <= yMax; y += subStep) {
+                    const py = cy - y * scale;
+                    ctx.moveTo(0, py);
+                    ctx.lineTo(w, py);
+                }
+                ctx.stroke();
+
+                // خطوط اصلی شبکه
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                for (let x = Math.floor(xMin / step) * step; x <= xMax; x += step) {
+                    const px = cx + x * scale;
+                    ctx.moveTo(px, 0);
+                    ctx.lineTo(px, h);
+                }
+                for (let y = Math.floor(yMin / step) * step; y <= yMax; y += step) {
+                    const py = cy - y * scale;
+                    ctx.moveTo(0, py);
+                    ctx.lineTo(w, py);
+                }
+                ctx.stroke();
+
+                // محورهای X و Y
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(0, cy);
+                ctx.lineTo(w, cy);
+                ctx.moveTo(cx, 0);
+                ctx.lineTo(cx, h);
+                ctx.stroke();
+
+                // اعداد روی محورها
+                ctx.fillStyle = '#475569';
+                ctx.font = '11px -apple-system, BlinkMacSystemFont, monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                for (let x = Math.floor(xMin / step) * step; x <= xMax; x += step) {
+                    if (Math.abs(x) < step * 1e-6) continue;
+                    const px = cx + x * scale;
+                    const ty = Math.min(Math.max(cy + 4, 4), h - 16);
+                    ctx.fillText(formatTick(x, step), px, ty);
+                }
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                for (let y = Math.floor(yMin / step) * step; y <= yMax; y += step) {
+                    if (Math.abs(y) < step * 1e-6) continue;
+                    const py = cy - y * scale;
+                    const tx = Math.min(Math.max(cx - 5, 28), w - 4);
+                    ctx.fillText(formatTick(y, step), tx, py);
+                }
+
+                // رسم منحنی‌ها
+                equations.forEach((eq) => {
+                    if (!eq.visible || !eq.fn) return;
+                    ctx.strokeStyle = eq.color;
+                    ctx.lineWidth = 2.4;
+                    ctx.beginPath();
+                    let penDown = false;
+                    let prevPy = null;
+                    const samples = Math.ceil(w * 1.5);
+                    for (let i = 0; i <= samples; i++) {
+                        const px = (i / samples) * w;
+                        const x = (px - cx) / scale;
+                        let y;
+                        try { y = eq.fn(x); } catch { y = NaN; }
+                        if (!Number.isFinite(y)) {
+                            penDown = false;
+                            prevPy = null;
+                            continue;
+                        }
+                        const py = cy - y * scale;
+                        // جلوگیری از اتصال خطوط مجانب قائم (مثل tan)
+                        if (prevPy !== null && Math.abs(py - prevPy) > h * 0.85) {
+                            penDown = false;
+                        }
+                        if (!penDown) {
+                            ctx.moveTo(px, py);
+                            penDown = true;
+                        } else {
+                            ctx.lineTo(px, py);
+                        }
+                        prevPy = py;
+                    }
+                    ctx.stroke();
+                });
+
+                // نقطه رهگیری لمسی
+                if (tracePoint) {
+                    const px = cx + tracePoint.x * scale;
+                    const py = cy - tracePoint.y * scale;
+                    ctx.fillStyle = tracePoint.color;
+                    ctx.beginPath();
+                    ctx.arc(px, py, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+            }
+
+            function renderEquations() {
+                exprListEl.innerHTML = '';
+                equations.forEach((eq, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'gc-row' + (eq.valid ? '' : ' invalid');
+
+                    const dot = document.createElement('button');
+                    dot.type = 'button';
+                    dot.className = 'gc-dot' + (eq.visible ? '' : ' off');
+                    dot.style.color = eq.color;
+                    dot.style.backgroundColor = eq.visible ? eq.color : 'transparent';
+                    dot.addEventListener('click', () => {
+                        eq.visible = !eq.visible;
+                        renderEquations();
+                        draw();
+                    });
+
+                    const prefix = document.createElement('span');
+                    prefix.className = 'gc-prefix';
+                    prefix.textContent = `y${idx + 1}=`;
+
+                    const inp = document.createElement('input');
+                    inp.type = 'text';
+                    inp.className = 'gc-input';
+                    inp.value = eq.expr;
+                    inp.placeholder = 'مثلاً: sin(x) یا x^2';
+                    inp.autocomplete = 'off';
+                    inp.autocapitalize = 'off';
+                    inp.spellcheck = false;
+                    inp.addEventListener('focus', () => { activeInput = inp; });
+                    inp.addEventListener('input', () => {
+                        eq.expr = inp.value;
+                        const res = compileMath(eq.expr);
+                        eq.fn = res.fn;
+                        eq.valid = res.valid;
+                        row.classList.toggle('invalid', !eq.valid);
+                        tracePoint = null;
+                        readout.hidden = true;
+                        draw();
+                    });
+
+                    const del = document.createElement('button');
+                    del.type = 'button';
+                    del.className = 'gc-del';
+                    del.textContent = '×';
+                    del.addEventListener('click', () => {
+                        if (equations.length <= 1) {
+                            eq.expr = '';
+                            eq.fn = null;
+                            eq.valid = true;
+                        } else {
+                            equations.splice(idx, 1);
+                        }
+                        renderEquations();
+                        draw();
+                    });
+
+                    row.append(dot, prefix, inp, del);
+                    exprListEl.appendChild(row);
+                });
+
+                if (equations.length < 6) {
+                    const addBtn = document.createElement('button');
+                    addBtn.type = 'button';
+                    addBtn.className = 'gc-add-btn';
+                    addBtn.textContent = '+ افزودن تابع جدید';
+                    addBtn.addEventListener('click', () => {
+                        equations.push({
+                            expr: '',
+                            color: palette[equations.length % palette.length],
+                            visible: true,
+                            fn: null,
+                            valid: true
+                        });
+                        renderEquations();
+                        exprListEl.querySelectorAll('.gc-input')[equations.length - 1]?.focus();
+                    });
+                    exprListEl.appendChild(addBtn);
+                }
+            }
+
+            // کیپد سریع
+            document.getElementById('gc-keypad').addEventListener('click', (e) => {
+                const key = e.target.closest('[data-ins]');
+                if (!key) return;
+                const target = activeInput || exprListEl.querySelector('.gc-input');
+                if (!target) return;
+                const ins = key.dataset.ins;
+                const start = target.selectionStart ?? target.value.length;
+                const end = target.selectionEnd ?? target.value.length;
+                target.value = target.value.slice(0, start) + ins + target.value.slice(end);
+                target.focus();
+                target.setSelectionRange(start + ins.length, start + ins.length);
+                target.dispatchEvent(new Event('input'));
+            });
+
+            // کنترل‌های زوم و ریست
+            document.getElementById('gc-zoom-in').addEventListener('click', () => {
+                scale = Math.min(scale * 1.3, 600);
+                draw();
+            });
+            document.getElementById('gc-zoom-out').addEventListener('click', () => {
+                scale = Math.max(scale / 1.3, 8);
+                draw();
+            });
+            document.getElementById('gc-reset').addEventListener('click', () => {
+                originX = 0;
+                originY = 0;
+                scale = 48;
+                tracePoint = null;
+                readout.hidden = true;
+                draw();
+            });
+
+            // درگ و زوم لمسی و موس روی بوم
+            let isDragging = false;
+            let dragStartX = 0;
+            let dragStartY = 0;
+            let pinchDist = 0;
+
+            function inspectAt(clientX, clientY) {
+                const rect = wrap.getBoundingClientRect();
+                const px = clientX - rect.left;
+                const py = clientY - rect.top;
+                const cx = rect.width / 2 + originX;
+                const cy = rect.height / 2 + originY;
+                const x = (px - cx) / scale;
+
+                let best = null;
+                let bestDist = 26;
+                equations.forEach((eq) => {
+                    if (!eq.visible || !eq.fn) return;
+                    try {
+                        const y = eq.fn(x);
+                        if (!Number.isFinite(y)) return;
+                        const dist = Math.abs((cy - y * scale) - py);
+                        if (dist < bestDist) {
+                            bestDist = dist;
+                            best = { x, y, color: eq.color };
+                        }
+                    } catch {}
+                });
+                tracePoint = best;
+                if (best) {
+                    readout.textContent = `(${best.x.toFixed(2)}, ${best.y.toFixed(2)})`;
+                    readout.hidden = false;
+                } else {
+                    readout.hidden = true;
+                }
+                draw();
+            }
+
+            wrap.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                dragStartX = e.clientX - originX;
+                dragStartY = e.clientY - originY;
+                inspectAt(e.clientX, e.clientY);
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                originX = e.clientX - dragStartX;
+                originY = e.clientY - dragStartY;
+                tracePoint = null;
+                readout.hidden = true;
+                draw();
+            });
+            window.addEventListener('mouseup', () => { isDragging = false; });
+
+            wrap.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const factor = e.deltaY < 0 ? 1.12 : 0.89;
+                scale = Math.min(Math.max(scale * factor, 8), 600);
+                draw();
+            }, { passive: false });
+
+            wrap.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    isDragging = true;
+                    dragStartX = e.touches[0].clientX - originX;
+                    dragStartY = e.touches[0].clientY - originY;
+                    inspectAt(e.touches[0].clientX, e.touches[0].clientY);
+                } else if (e.touches.length === 2) {
+                    isDragging = false;
+                    pinchDist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                }
+            }, { passive: true });
+
+            wrap.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 1 && isDragging) {
+                    originX = e.touches[0].clientX - dragStartX;
+                    originY = e.touches[0].clientY - dragStartY;
+                    tracePoint = null;
+                    readout.hidden = true;
+                    draw();
+                } else if (e.touches.length === 2 && pinchDist > 0) {
+                    const nextDist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    scale = Math.min(Math.max(scale * (nextDist / pinchDist), 8), 600);
+                    pinchDist = nextDist;
+                    draw();
+                }
+            }, { passive: true });
+
+            wrap.addEventListener('touchend', () => {
+                isDragging = false;
+                pinchDist = 0;
+            });
+
+            window.addEventListener('resize', draw);
+            rebuildAll();
+            renderEquations();
+            requestAnimationFrame(draw);
+        })();
+
+        // ================= ارتباط با پوسته Gateway =================
         window.addEventListener('keydown', (event) => {
             if ((event.ctrlKey || event.metaKey) && ['t', 'w', 'Tab'].includes(event.key)) {
                 event.preventDefault();
