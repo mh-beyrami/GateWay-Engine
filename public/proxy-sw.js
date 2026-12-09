@@ -9,7 +9,8 @@ const WEB_PROXY_BASE = PROJECT_REF
   : "";
 
 const TG_CACHE_NAME = "tg-static-k-v13";
-const WEB_CACHE_NAME = "web-static-v1";
+const WEB_CACHE_NAME = "web-static-v2";
+const MAX_WEB_CACHE_ENTRIES = 400;
 const DEFAULT_SEARCH_ENGINE = "https://duckduckgo.com/?q=";
 const AD_HOSTS = ["juicyads.com", "juicyads.rocks", "jads.co", "onclckmn.com", "rapidfire.cc"];
 
@@ -73,13 +74,33 @@ function isImmutableTgAsset(pathname) {
   return false;
 }
 
-function isImmutableWebAsset(rawTarget) {
+function isCacheableWebAsset(req, rawTarget) {
+  if (
+    req.destination === "script" ||
+    req.destination === "style" ||
+    req.destination === "font" ||
+    req.destination === "image"
+  ) {
+    return true;
+  }
   try {
     const u = new URL(rawTarget);
-    return /\.(woff2?|ttf|eot|ico|png|jpe?g|webp|svg|gif)(\?|$)/i.test(u.pathname);
+    return /\.(?:js|mjs|css|woff2?|ttf|eot|ico|png|jpe?g|webp|svg|gif)(?:\?|$)/i.test(u.pathname);
   } catch {
     return false;
   }
+}
+
+async function trimWebCache(cache) {
+  try {
+    const keys = await cache.keys();
+    if (keys.length > MAX_WEB_CACHE_ENTRIES) {
+      const excess = keys.length - MAX_WEB_CACHE_ENTRIES;
+      for (let i = 0; i < excess; i++) {
+        await cache.delete(keys[i]);
+      }
+    }
+  } catch {}
 }
 
 self.addEventListener("install", () => {
@@ -102,7 +123,6 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (isShellRoute(url.pathname)) return;
 
-  // Handle /__engine/* locally without hitting Vercel
   if (url.pathname === "/__engine/set-target" && req.method === "POST") {
     event.respondWith(handleLocalSetTarget(req));
     return;
@@ -118,13 +138,11 @@ self.addEventListener("fetch", (event) => {
 
   if (!GATE_KEY || !TG_PROXY_BASE || !WEB_PROXY_BASE) return;
 
-  // Route /__p/* web & search proxy requests directly to Supabase web-proxy
   if (url.pathname.startsWith("/__p/")) {
     event.respondWith(handleWebProxy(req, url));
     return;
   }
 
-  // Prevent Telegram from breaking out of iframe to top-level
   if (req.mode === "navigate" && req.destination === "document") {
     event.respondWith(Response.redirect(self.location.origin + "/", 302));
     return;
@@ -206,7 +224,6 @@ async function fetchWebFromSupabase(req, rawTarget) {
 
   const upstream = await fetch(targetEndpoint.toString(), init);
 
-  // If web-proxy is not deployed yet on Supabase, transparently fall back to Vercel Express
   if (upstream.status === 404 && !upstream.headers.has("x-gateway-handled")) {
     return fetch(req);
   }
@@ -251,15 +268,16 @@ async function handleWebProxy(req, url) {
     return new Response(null, { status: 204 });
   }
 
-  const canCache = req.method === "GET" && !req.headers.has("range") && isImmutableWebAsset(rawTarget);
+  const canCache = req.method === "GET" && !req.headers.has("range") && isCacheableWebAsset(req, rawTarget);
   if (canCache) {
     const cache = await caches.open(WEB_CACHE_NAME);
     const cached = await cache.match(url.href);
     if (cached) return cached;
 
     const fresh = await fetchWebFromSupabase(req, rawTarget);
-    if (fresh.status === 200) {
-      cache.put(url.href, fresh.clone()).catch(() => {});
+    const ct = (fresh.headers.get("content-type") || "").toLowerCase();
+    if (fresh.status === 200 && !ct.includes("text/html")) {
+      cache.put(url.href, fresh.clone()).then(() => trimWebCache(cache)).catch(() => {});
     }
     return fresh;
   }
