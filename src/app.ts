@@ -23,17 +23,22 @@ app.use('/__p', (req, res, next) => {
 app.use((req, res, next) => {
     const referer = req.headers.referer || '';
     let targetOrigin = '';
-    
+
     if (referer.includes('/__p/')) {
         const match = referer.match(/\/__p\/(https?:\/\/[^\/\s?#]+)/);
         if (match) targetOrigin = match[1];
     }
-    
+
     if (!targetOrigin && req.path === '/' && req.query.q) {
         targetOrigin = new URL(envConfig.defaultEngine).origin;
     }
 
-    const isSystemRoute = req.path.startsWith('/__engine') || req.path.startsWith('/__newtab');
+    const isSystemRoute =
+        req.path.startsWith('/__engine') ||
+        req.path.startsWith('/__newtab') ||
+        req.path.startsWith('/__tg') ||
+        req.path === '/proxy-sw.js';
+
     if (targetOrigin && !isSystemRoute && !req.originalUrl.startsWith('/__p/')) {
         return res.redirect(307, `/__p/${targetOrigin}${req.originalUrl}`);
     }
