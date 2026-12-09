@@ -24,11 +24,16 @@
 <body>
   <div id="msg">در حال آماده‌سازی...</div>
   <script>
+    if (window.top === window.self) {
+      location.replace("/");
+    }
+
     const PROJECT_REF = <%- JSON.stringify(tgProjectRef) %>;
     const ACCESS_KEY = <%- JSON.stringify(tgAccessKey) %>;
     const msg = document.getElementById("msg");
 
     async function boot() {
+      if (window.top === window.self) return;
       if (!ACCESS_KEY) {
         msg.textContent = "کلید دسترسی تنظیم نشده است.";
         return;

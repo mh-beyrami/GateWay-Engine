@@ -531,7 +531,8 @@
         function setTelegramVisible(visible) {
             if (visible && !tgViewLayer.firstElementChild) {
                 const frame = document.createElement('iframe');
-                frame.src = TELEGRAM_APP_URL;
+                const hasSw = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);
+                frame.src = hasSw ? "/k/" : TELEGRAM_APP_URL;
                 frame.title = 'Telegram';
                 frame.allow = 'microphone; camera; autoplay; clipboard-read; clipboard-write; fullscreen';
                 tgViewLayer.appendChild(frame);

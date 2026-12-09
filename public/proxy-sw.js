@@ -5,7 +5,7 @@ const SUPABASE_BASE = PROJECT_REF
   ? `https://${PROJECT_REF}.supabase.co/functions/v1/tg-proxy`
   : "";
 
-const CACHE_NAME = "tg-static-k-v10";
+const CACHE_NAME = "tg-static-k-v11";
 
 const STRIP_HEADERS = new Set([
   "content-security-policy",
@@ -73,6 +73,12 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (!GATE_KEY || !SUPABASE_BASE) return;
   if (isGatewayRoute(url.pathname)) return;
+
+  // جلوگیری از فول‌اسکرین شدن تلگرام روی پنجره اصلی (Top-Level)
+  if (req.mode === "navigate" && req.destination === "document") {
+    event.respondWith(Response.redirect(self.location.origin + "/", 302));
+    return;
+  }
 
   if (url.pathname === "/k") {
     event.respondWith(Response.redirect(self.location.origin + "/k/", 302));
@@ -143,10 +149,10 @@ async function fetchFromSupabase(req, url) {
     (url.pathname === "/k/" || url.pathname.endsWith(".html"))
   ) {
     let html = await new Response(body).text();
-    const embeddedViewportFix = `<script>(function(){try{if(window.top!==window.self){var s=document.createElement('style');s.textContent='html.tg-ios-standalone #page-chats,html.tg-ios-standalone #auth-pages{top:0!important}html.tg-ios-standalone .media-viewer-topbar{top:0!important}';(document.head||document.documentElement).appendChild(s)}}catch(_){}})();</script>`;
+    const embeddedFix = `<script>(function(){try{if(window.top===window.self){location.replace('/');return;}var s=document.createElement('style');s.textContent='html.tg-ios-standalone #page-chats,html.tg-ios-standalone #auth-pages{top:0!important}html.tg-ios-standalone .media-viewer-topbar{top:0!important}';(document.head||document.documentElement).appendChild(s);var origOpen=window.open;if(typeof origOpen==='function'){window.open=function(u,t,f){if(t==='_top'||t==='_parent')t='_blank';return origOpen.call(this,u,t,f);};}document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[target]');if(a&&(a.target==='_top'||a.target==='_parent'))a.target='_blank';},true);}catch(_){}})();</script>`;
     html = html.includes("</head>")
-      ? html.replace("</head>", `${embeddedViewportFix}</head>`)
-      : embeddedViewportFix + html;
+      ? html.replace("</head>", `${embeddedFix}</head>`)
+      : embeddedFix + html;
     body = html;
   }
   return new Response(body, {
