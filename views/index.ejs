@@ -504,6 +504,7 @@
                     <button type="button" class="gc-key" data-tex="\frac{#@}{#?}" data-plain="/">a/b</button>
                     <button type="button" class="gc-key" data-tex="\sqrt{#?}" data-plain="sqrt(">√</button>
                     <button type="button" class="gc-key" data-tex="\left|#?\right|" data-plain="abs(">|<i>x</i>|</button>
+                    <button type="button" class="gc-key" data-tex="\lfloor #?\rfloor" data-plain="[">⌊<i>x</i>⌋</button>
                     <button type="button" class="gc-key" data-tex="\sin\left(#?\right)" data-plain="sin(">sin</button>
                     <button type="button" class="gc-key" data-tex="\cos\left(#?\right)" data-plain="cos(">cos</button>
                     <button type="button" class="gc-key" data-tex="\tan\left(#?\right)" data-plain="tan(">tan</button>
@@ -737,7 +738,11 @@
                     .replace(/×/g, '*')
                     .replace(/÷/g, '/')
                     .replace(/−/g, '-')
-                    .replace(/π/g, '\\pi');
+                    .replace(/π/g, '\\pi')
+                    .replace(/⌊/g, '\\lfloor ')
+                    .replace(/⌋/g, '\\rfloor ')
+                    .replace(/⌈/g, '\\lceil ')
+                    .replace(/⌉/g, '\\rceil ');
 
                 src = src.replace(/^[a-zA-Z]\s*\(\s*x\s*\)\s*=/, '').replace(/^y\s*=/, '').trim();
                 if (!src) return { fn: null, valid: true };
@@ -762,7 +767,10 @@
                     abs: 'Math.abs',
                     ln: 'Math.log',
                     log: 'Math.log10',
-                    exp: 'Math.exp'
+                    exp: 'Math.exp',
+                    floor: 'Math.floor',
+                    ceil: 'Math.ceil',
+                    round: 'Math.round'
                 };
 
                 const tokens = [];
@@ -803,6 +811,10 @@
                         else if (cmd === 'cdot' || cmd === 'times') tokens.push({ type: 'op', val: '*' });
                         else if (cmd === 'div') tokens.push({ type: 'op', val: '/' });
                         else if (cmd === 'pi') tokens.push({ type: 'const', val: 'Math.PI' });
+                        else if (cmd === 'lfloor') tokens.push({ type: 'lfloor' });
+                        else if (cmd === 'rfloor') tokens.push({ type: 'rfloor' });
+                        else if (cmd === 'lceil') tokens.push({ type: 'lceil' });
+                        else if (cmd === 'rceil') tokens.push({ type: 'rceil' });
                         else if (FUNCS[cmd]) tokens.push({ type: 'func', val: FUNCS[cmd] });
                         else return { fn: null, valid: false };
                         continue;
@@ -875,7 +887,9 @@
                         t.type === 'func' ||
                         t.type === 'frac' ||
                         t.type === 'sqrt' ||
-                        (t.type === 'paren' && (t.val === '(' || t.val === '{'))
+                        t.type === 'lfloor' ||
+                        t.type === 'lceil' ||
+                        (t.type === 'paren' && (t.val === '(' || t.val === '{' || t.val === '['))
                     );
                 }
 
@@ -954,6 +968,23 @@
                     }
                     if (t.type === 'paren' && t.val === '{') {
                         return `(${parseGroup('{', '}')})`;
+                    }
+                    if (t.type === 'paren' && t.val === '[') {
+                        return `Math.floor(${parseGroup('[', ']')})`;
+                    }
+                    if (t.type === 'lfloor') {
+                        consume();
+                        const inner = parseExpression();
+                        const end = consume();
+                        if (!end || end.type !== 'rfloor') throw new Error('Unclosed floor');
+                        return `Math.floor(${inner})`;
+                    }
+                    if (t.type === 'lceil') {
+                        consume();
+                        const inner = parseExpression();
+                        const end = consume();
+                        if (!end || end.type !== 'rceil') throw new Error('Unclosed ceil');
+                        return `Math.ceil(${inner})`;
                     }
                     if (t.type === 'bar') {
                         consume();
@@ -1139,6 +1170,7 @@
                     ctx.beginPath();
                     let penDown = false;
                     let prevPy = null;
+                    let prevX = null;
                     const samples = Math.ceil(w * 1.5);
                     for (let i = 0; i <= samples; i++) {
                         const px = (i / samples) * w;
@@ -1148,19 +1180,33 @@
                         if (!Number.isFinite(y)) {
                             penDown = false;
                             prevPy = null;
+                            prevX = null;
                             continue;
                         }
                         const py = cy - y * scale;
-                        if (prevPy !== null && Math.abs(py - prevPy) > h * 0.85) {
-                            penDown = false;
+                        let jumped = false;
+                        if (prevPy !== null) {
+                            const dyPx = Math.abs(py - prevPy);
+                            if (dyPx > h * 0.85) {
+                                jumped = true;
+                            } else if (dyPx > 2 && prevX !== null) {
+                                let ym;
+                                try { ym = eq.fn((prevX + x) * 0.5); } catch { ym = NaN; }
+                                const pym = cy - ym * scale;
+                                if (!Number.isFinite(ym) || Math.abs(pym - (prevPy + py) * 0.5) > dyPx * 0.35) {
+                                    jumped = true;
+                                    ctx.lineTo(px, prevPy);
+                                }
+                            }
                         }
-                        if (!penDown) {
+                        if (!penDown || jumped) {
                             ctx.moveTo(px, py);
                             penDown = true;
                         } else {
                             ctx.lineTo(px, py);
                         }
                         prevPy = py;
+                        prevX = x;
                     }
                     ctx.stroke();
                 });
