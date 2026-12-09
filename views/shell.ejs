@@ -401,7 +401,28 @@
             code: 'FRAME_LOAD_FAILED'
         };
 
+        let swRegistering = false;
+        async function ensureProxyServiceWorker() {
+            if (swRegistering || !('serviceWorker' in navigator)) return;
+            swRegistering = true;
+            try {
+                const res = await fetch('/__engine/sw-config', { cache: 'no-store' });
+                if (!res.ok) return;
+                const { ref, key } = await res.json();
+                if (!ref || !key) return;
+                const swUrl = '/proxy-sw.js?ref=' + encodeURIComponent(ref) + '&key=' + encodeURIComponent(key);
+                const expected = new URL(swUrl, location.origin).href;
+                const current = navigator.serviceWorker.controller && navigator.serviceWorker.controller.scriptURL;
+                if (current !== expected) {
+                    await navigator.serviceWorker.register(swUrl, { scope: '/' });
+                }
+            } catch {} finally {
+                swRegistering = false;
+            }
+        }
+
         function unlockBrowser() {
+            ensureProxyServiceWorker();
             isStealthLocked = false;
             document.body.classList.remove('stealth-locked');
             document.title = 'Gateway Engine Core';

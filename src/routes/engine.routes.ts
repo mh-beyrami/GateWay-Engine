@@ -6,6 +6,13 @@ import { clearCookies } from '../utils/clear-cookies.js';
 
 const router = Router();
 
+router.get('/sw-config', (_req, res) => {
+    res.set('Cache-Control', 'no-store').json({
+        ref: envConfig.tgProjectRef,
+        key: envConfig.tgAccessKey
+    });
+});
+
 router.post('/clear-cookies', (req, res) => {
     clearCookies(req, res);
     res.status(204).end();

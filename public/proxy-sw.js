@@ -1,11 +1,17 @@
 const params = new URL(self.location.href).searchParams;
 const PROJECT_REF = params.get("ref") || "";
 const GATE_KEY = params.get("key") || "";
-const SUPABASE_BASE = PROJECT_REF
+const TG_PROXY_BASE = PROJECT_REF
   ? `https://${PROJECT_REF}.supabase.co/functions/v1/tg-proxy`
   : "";
+const WEB_PROXY_BASE = PROJECT_REF
+  ? `https://${PROJECT_REF}.supabase.co/functions/v1/web-proxy`
+  : "";
 
-const CACHE_NAME = "tg-static-k-v12";
+const TG_CACHE_NAME = "tg-static-k-v13";
+const WEB_CACHE_NAME = "web-static-v1";
+const DEFAULT_SEARCH_ENGINE = "https://duckduckgo.com/?q=";
+const AD_HOSTS = ["juicyads.com", "juicyads.rocks", "jads.co", "onclckmn.com", "rapidfire.cc"];
 
 const STRIP_HEADERS = new Set([
   "content-security-policy",
@@ -20,14 +26,11 @@ const STRIP_HEADERS = new Set([
   "transfer-encoding",
 ]);
 
-function isGatewayRoute(pathname) {
+function isShellRoute(pathname) {
   return (
     pathname === "/" ||
     pathname === "/proxy-sw.js" ||
     pathname === "/manifest.webmanifest" ||
-    pathname === "/__p" ||
-    pathname.startsWith("/__p/") ||
-    pathname.startsWith("/__engine/") ||
     pathname.startsWith("/__static/") ||
     pathname.startsWith("/__newtab") ||
     pathname.startsWith("/__browser-home") ||
@@ -35,14 +38,30 @@ function isGatewayRoute(pathname) {
   );
 }
 
-function isImmutableAsset(pathname) {
+function isBlockedAdUrl(value) {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    return AD_HOSTS.some((domain) => host === domain || host.endsWith(`.${domain}`));
+  } catch {
+    return false;
+  }
+}
+
+function parseTargetUrl(rawQuery) {
+  const target = String(rawQuery || "").trim();
+  if (/^https?:\/\//i.test(target)) return target;
+  if (target.includes(".") && !/\s/.test(target)) return `https://${target}`;
+  return `${DEFAULT_SEARCH_ENGINE}${encodeURIComponent(target)}`;
+}
+
+function isImmutableTgAsset(pathname) {
   if (
     pathname.startsWith("/k/assets/") ||
     /\.(wasm|woff2?|ttf|eot|svg|png|jpe?g|webp|ico|tgs|mp3|ogg)$/i.test(pathname)
   ) {
     return true;
   }
-
   if (
     pathname.startsWith("/__sub__/") &&
     (pathname.includes(".telegram-cdn.org/") ||
@@ -51,8 +70,16 @@ function isImmutableAsset(pathname) {
   ) {
     return true;
   }
-
   return false;
+}
+
+function isImmutableWebAsset(rawTarget) {
+  try {
+    const u = new URL(rawTarget);
+    return /\.(woff2?|ttf|eot|ico|png|jpe?g|webp|svg|gif)(\?|$)/i.test(u.pathname);
+  } catch {
+    return false;
+  }
 }
 
 self.addEventListener("install", () => {
@@ -60,9 +87,10 @@ self.addEventListener("install", () => {
 });
 
 self.addEventListener("activate", (event) => {
+  const validCaches = new Set([TG_CACHE_NAME, WEB_CACHE_NAME]);
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => !validCaches.has(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -72,9 +100,31 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
 
   if (url.origin !== self.location.origin) return;
-  if (!GATE_KEY || !SUPABASE_BASE) return;
-  if (isGatewayRoute(url.pathname)) return;
+  if (isShellRoute(url.pathname)) return;
 
+  // Handle /__engine/* locally without hitting Vercel
+  if (url.pathname === "/__engine/set-target" && req.method === "POST") {
+    event.respondWith(handleLocalSetTarget(req));
+    return;
+  }
+  if (url.pathname === "/__engine/clear-cookies" && req.method === "POST") {
+    event.respondWith(new Response(null, {
+      status: 204,
+      headers: { "Clear-Site-Data": '"cookies"', "Cache-Control": "no-store" },
+    }));
+    return;
+  }
+  if (url.pathname.startsWith("/__engine/")) return;
+
+  if (!GATE_KEY || !TG_PROXY_BASE || !WEB_PROXY_BASE) return;
+
+  // Route /__p/* web & search proxy requests directly to Supabase web-proxy
+  if (url.pathname.startsWith("/__p/")) {
+    event.respondWith(handleWebProxy(req, url));
+    return;
+  }
+
+  // Prevent Telegram from breaking out of iframe to top-level
   if (req.mode === "navigate" && req.destination === "document") {
     event.respondWith(Response.redirect(self.location.origin + "/", 302));
     return;
@@ -85,11 +135,140 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  event.respondWith(handleProxy(req, url));
+  event.respondWith(handleTgProxy(req, url));
 });
 
-async function fetchFromSupabase(req, url) {
-  const target = new URL(SUPABASE_BASE + url.pathname + url.search);
+async function handleLocalSetTarget(req) {
+  try {
+    const data = await req.json();
+    const target = data && data.target;
+    if (typeof target !== "string" || !target.trim() || target === "MAIN") {
+      return Response.json({ success: true, url: "/__newtab" });
+    }
+    const parsed = new URL(parseTargetUrl(target));
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      throw new Error("Unsupported protocol");
+    }
+    return Response.json({
+      success: true,
+      url: `/__p/${parsed.href}`,
+      displayUrl: parsed.href,
+    });
+  } catch {
+    return Response.json(
+      {
+        success: false,
+        error: {
+          title: "آدرس معتبر نیست",
+          description: "Gateway نتوانست آدرس واردشده را به یک نشانی وب تبدیل کند.",
+          hint: "املای آدرس را بررسی کن و دوباره واردش کن.",
+          code: "INVALID_URL",
+        },
+      },
+      { status: 400 }
+    );
+  }
+}
+
+async function fetchWebFromSupabase(req, rawTarget) {
+  const targetEndpoint = new URL(WEB_PROXY_BASE);
+  targetEndpoint.searchParams.set("__gate", GATE_KEY);
+  targetEndpoint.searchParams.set("__url", rawTarget);
+
+  const reqHeaders = new Headers();
+  const accept = req.headers.get("accept");
+  if (accept) reqHeaders.set("accept", accept);
+  const contentType = req.headers.get("content-type");
+  if (contentType) reqHeaders.set("content-type", contentType);
+  const range = req.headers.get("range");
+  if (range) reqHeaders.set("range", range);
+  if (req.referrer) reqHeaders.set("x-proxy-referer", req.referrer);
+
+  const isDoc =
+    req.mode === "navigate" ||
+    req.destination === "document" ||
+    req.destination === "iframe" ||
+    req.destination === "frame";
+  if (isDoc) reqHeaders.set("x-proxy-is-document", "1");
+
+  const init = {
+    method: req.method,
+    headers: reqHeaders,
+    mode: "cors",
+    credentials: "omit",
+    cache: "no-cache",
+    redirect: "manual",
+  };
+
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    init.body = await req.arrayBuffer();
+  }
+
+  const upstream = await fetch(targetEndpoint.toString(), init);
+
+  // If web-proxy is not deployed yet on Supabase, transparently fall back to Vercel Express
+  if (upstream.status === 404 && !upstream.headers.has("x-gateway-handled")) {
+    return fetch(req);
+  }
+
+  const proxyLocation = upstream.headers.get("x-proxy-location");
+  if (proxyLocation && [301, 302, 303, 307, 308].includes(upstream.status)) {
+    return Response.redirect(new URL(proxyLocation, self.location.origin).href, upstream.status);
+  }
+
+  const headers = new Headers();
+  for (const [k, v] of upstream.headers.entries()) {
+    const lk = k.toLowerCase();
+    if (!STRIP_HEADERS.has(lk) && !lk.startsWith("x-proxy-") && lk !== "x-gateway-handled") {
+      headers.set(k, v);
+    }
+  }
+
+  const realCt = upstream.headers.get("x-real-content-type");
+  if (realCt) headers.set("content-type", realCt);
+
+  const rawCookies = upstream.headers.get("x-proxy-set-cookie");
+  if (rawCookies) {
+    try {
+      const list = JSON.parse(rawCookies);
+      if (Array.isArray(list)) {
+        for (const c of list) headers.append("Set-Cookie", c);
+      }
+    } catch {}
+  }
+
+  const body = upstream.status === 204 || upstream.status === 304 ? null : upstream.body;
+  return new Response(body, {
+    status: upstream.status,
+    statusText: upstream.statusText,
+    headers,
+  });
+}
+
+async function handleWebProxy(req, url) {
+  const rawTarget = (url.pathname.slice("/__p/".length) + url.search).replace(/^(https?):\/(?!\/)/i, "$1://");
+  if (isBlockedAdUrl(rawTarget)) {
+    return new Response(null, { status: 204 });
+  }
+
+  const canCache = req.method === "GET" && !req.headers.has("range") && isImmutableWebAsset(rawTarget);
+  if (canCache) {
+    const cache = await caches.open(WEB_CACHE_NAME);
+    const cached = await cache.match(url.href);
+    if (cached) return cached;
+
+    const fresh = await fetchWebFromSupabase(req, rawTarget);
+    if (fresh.status === 200) {
+      cache.put(url.href, fresh.clone()).catch(() => {});
+    }
+    return fresh;
+  }
+
+  return fetchWebFromSupabase(req, rawTarget);
+}
+
+async function fetchTgFromSupabase(req, url) {
+  const target = new URL(TG_PROXY_BASE + url.pathname + url.search);
   target.searchParams.set("__gate", GATE_KEY);
   target.searchParams.set("__origin", self.location.origin);
 
@@ -141,7 +320,7 @@ async function fetchFromSupabase(req, url) {
     headers.set("content-type", "text/html; charset=utf-8");
   }
 
-  let body = (upstream.status === 204 || upstream.status === 304) ? null : upstream.body;
+  let body = upstream.status === 204 || upstream.status === 304 ? null : upstream.body;
   const responseType = headers.get("content-type") || "";
   if (
     body &&
@@ -162,16 +341,16 @@ async function fetchFromSupabase(req, url) {
   });
 }
 
-async function handleProxy(req, url) {
+async function handleTgProxy(req, url) {
   const canCache = req.method === "GET" && !req.headers.has("range");
   const cacheKey = url.origin + url.pathname + url.search;
 
-  if (canCache && isImmutableAsset(url.pathname)) {
-    const cache = await caches.open(CACHE_NAME);
+  if (canCache && isImmutableTgAsset(url.pathname)) {
+    const cache = await caches.open(TG_CACHE_NAME);
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
 
-    const fresh = await fetchFromSupabase(req, url);
+    const fresh = await fetchTgFromSupabase(req, url);
     if (fresh.status === 200) {
       cache.put(cacheKey, fresh.clone()).catch(() => {});
     }
@@ -179,9 +358,9 @@ async function handleProxy(req, url) {
   }
 
   if (canCache && (url.pathname === "/k/" || url.pathname.endsWith(".html"))) {
-    const cache = await caches.open(CACHE_NAME);
+    const cache = await caches.open(TG_CACHE_NAME);
     try {
-      const fresh = await fetchFromSupabase(req, url);
+      const fresh = await fetchTgFromSupabase(req, url);
       if (fresh.status === 200) {
         cache.put(cacheKey, fresh.clone()).catch(() => {});
       }
@@ -193,5 +372,5 @@ async function handleProxy(req, url) {
     }
   }
 
-  return fetchFromSupabase(req, url);
+  return fetchTgFromSupabase(req, url);
 }
