@@ -10,8 +10,10 @@
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f4f5">
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#212121">
     <meta name="theme-color" id="meta-theme-color" content="#212121">
-    <link rel="icon" id="app-favicon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23181818'/%3E%3Cpath d='M3 12H21M12 3V21' stroke='%23ffffff' stroke-opacity='.28' stroke-width='1.3' stroke-linecap='round'/%3E%3Cpath d='M3.5 12C6.5 4 9 4 12 12S17.5 20 20.5 12' fill='none' stroke='%23c9ed9c' stroke-width='2.3' stroke-linecap='round'/%3E%3C/svg%3E">
-    <link rel="apple-touch-icon" id="app-touch-icon" sizes="180x180" href="">
+    <link rel="icon" id="app-favicon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cstyle%3E.bg%7Bfill:%23ffffff%7D.ax%7Bstroke:%23000000;stroke-opacity:.25%7D.cv%7Bstroke:%233b7a1e%7D@media(prefers-color-scheme:dark)%7B.bg%7Bfill:%231c1c1e%7D.ax%7Bstroke:%23ffffff;stroke-opacity:.28%7D.cv%7Bstroke:%23c9ed9c%7D%7D%3C/style%3E%3Crect class='bg' width='24' height='24' rx='6'/%3E%3Cpath class='ax' d='M3 12H21M12 3V21' stroke-width='1.3' stroke-linecap='round'/%3E%3Cpath class='cv' d='M3.5 12C6.5 4 9 4 12 12S17.5 20 20.5 12' fill='none' stroke-width='2.3' stroke-linecap='round'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" media="(prefers-color-scheme: dark)" sizes="180x180" href="/__static/icons/icon-dark-180.png?v=1">
+    <link rel="apple-touch-icon" media="(prefers-color-scheme: light)" sizes="180x180" href="/__static/icons/icon-light-180.png?v=1">
+    <link rel="apple-touch-icon" id="app-touch-icon" sizes="180x180" href="/__static/icons/icon-dark-180.png?v=1">
     <link rel="manifest" id="app-manifest" href="">
     <title>GraphCalc</title>
     <link rel="stylesheet" href="/__static/css/persian-font.css">
@@ -258,63 +260,14 @@
         import { syncBrowserViewport } from '/__static/js/browser-viewport.js?v=ios-screen-bottom';
 
         const browserHomePath = '/__browser-home';
-        (function setupHomeScreenIcons() {
-            function renderIconPng(size) {
-                const c = document.createElement('canvas');
-                c.width = size;
-                c.height = size;
-                const ctx = c.getContext('2d');
-                const s = size / 24;
-
-                ctx.fillStyle = '#181818';
-                ctx.fillRect(0, 0, size, size);
-
-                const glow = ctx.createRadialGradient(size * 0.5, size * 0.5, size * 0.05, size * 0.5, size * 0.5, size * 0.6);
-                glow.addColorStop(0, 'rgba(201, 237, 156, 0.10)');
-                glow.addColorStop(1, 'rgba(201, 237, 156, 0)');
-                ctx.fillStyle = glow;
-                ctx.fillRect(0, 0, size, size);
-
-                ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
-                ctx.lineWidth = 0.7 * s;
-                ctx.beginPath();
-                for (let g = 4; g <= 20; g += 4) {
-                    if (g === 12) continue;
-                    ctx.moveTo(g * s, 3 * s);
-                    ctx.lineTo(g * s, 21 * s);
-                    ctx.moveTo(3 * s, g * s);
-                    ctx.lineTo(21 * s, g * s);
-                }
-                ctx.stroke();
-
-                ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-                ctx.lineWidth = 1.2 * s;
-                ctx.lineCap = 'round';
-                ctx.beginPath();
-                ctx.moveTo(3 * s, 12 * s);
-                ctx.lineTo(21 * s, 12 * s);
-                ctx.moveTo(12 * s, 3 * s);
-                ctx.lineTo(12 * s, 21 * s);
-                ctx.stroke();
-
-                ctx.strokeStyle = '#c9ed9c';
-                ctx.lineWidth = 2.2 * s;
-                ctx.lineCap = 'round';
-                ctx.lineJoin = 'round';
-                ctx.beginPath();
-                ctx.moveTo(3.5 * s, 12 * s);
-                ctx.bezierCurveTo(6.5 * s, 4 * s, 9 * s, 4 * s, 12 * s, 12 * s);
-                ctx.bezierCurveTo(15 * s, 20 * s, 17.5 * s, 20 * s, 20.5 * s, 12 * s);
-                ctx.stroke();
-
-                return c.toDataURL('image/png');
-            }
-
+        function syncHomeScreenIcons() {
             try {
-                const png180 = renderIconPng(180);
-                const png512 = renderIconPng(512);
+                const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                const mode = isDark ? 'dark' : 'light';
+                const icon180 = `/__static/icons/icon-${mode}-180.png?v=1`;
+                const icon512 = `/__static/icons/icon-${mode}-512.png?v=1`;
                 const touchLink = document.getElementById('app-touch-icon');
-                if (touchLink) touchLink.href = png180;
+                if (touchLink) touchLink.href = icon180;
 
                 const manifestLink = document.getElementById('app-manifest');
                 if (manifestLink) {
@@ -323,17 +276,18 @@
                         short_name: 'GraphCalc',
                         start_url: '/',
                         display: 'standalone',
-                        background_color: '#181818',
-                        theme_color: '#212121',
+                        background_color: isDark ? '#1c1c1e' : '#ffffff',
+                        theme_color: isDark ? '#212121' : '#f4f4f5',
                         icons: [
-                            { src: png180, sizes: '180x180', type: 'image/png' },
-                            { src: png512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                            { src: icon180, sizes: '180x180', type: 'image/png' },
+                            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
                         ]
                     };
                     manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
                 }
             } catch {}
-        })();
+        }
+        syncHomeScreenIcons();
 
         const TELEGRAM_APP_URL = "/__tg";
 
@@ -374,7 +328,7 @@
             document.body.style.backgroundColor = topHex;
         }
 
-        darkMediaQuery.addEventListener('change', syncSystemStatusBar);
+        darkMediaQuery.addEventListener('change', () => { syncSystemStatusBar(); syncHomeScreenIcons(); });
         syncSystemStatusBar();
 
         function syncViewportLayout() {

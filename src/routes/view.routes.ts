@@ -25,6 +25,10 @@ router.get('/__tg', (_req, res) => {
     });
 });
 
+router.get(/^\/apple-touch-icon(?:-precomposed)?\.png$/, (_req, res) => {
+    res.sendFile(path.join(process.cwd(), 'public', 'icons', 'icon-dark-180.png'));
+});
+
 router.get('/proxy-sw.js', (_req, res) => {
     res.set({
         'Service-Worker-Allowed': '/',
