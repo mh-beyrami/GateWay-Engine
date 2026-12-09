@@ -495,7 +495,7 @@
 
         function panicLockToCover() {
             setMenuOpen(false);
-            closeTelegramSession();
+            hideTelegramView();
             while (tabs.length > 1) {
                 const extra = tabs.pop();
                 clearLoad(extra.load);
@@ -552,16 +552,6 @@
 
         function hideTelegramView() {
             tgViewLayer.hidden = true;
-            isTgActive = false;
-            updateTgMenuState();
-            syncSystemStatusBar();
-            syncBar();
-            syncViewportLayout();
-        }
-
-        function closeTelegramSession() {
-            tgViewLayer.hidden = true;
-            tgViewLayer.innerHTML = '';
             isTgActive = false;
             updateTgMenuState();
             syncSystemStatusBar();
