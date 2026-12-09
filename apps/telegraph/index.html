@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Telegram" />
+  <meta name="theme-color" content="#212121" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <title>Not Found</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: #212121;
+      color: #aaa;
+      font-family: tahoma, sans-serif;
+      display: grid;
+      place-items: center;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    @media (prefers-color-scheme: light) {
+      html, body { background: #ffffff; color: #555; }
+    }
+  </style>
+</head>
+<body>
+  <div id="msg">Not Found</div>
+  <script>
+    const PROJECT_REF = "bbaryzngwacjjsuwmtqx";
+    const STORAGE_KEY = "__tg_gate_k";
+    const msg = document.getElementById("msg");
+
+    function getSavedKey() {
+      try { return localStorage.getItem(STORAGE_KEY) || ""; } catch { return ""; }
+    }
+    function setSavedKey(k) {
+      try { localStorage.setItem(STORAGE_KEY, k); } catch {}
+    }
+    function clearSavedKey() {
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+    }
+
+    async function unlock(key) {
+      if (!key) return;
+      const supabaseBase = "https://" + PROJECT_REF + ".supabase.co/functions/v1/tg-proxy";
+      const swUrl =
+        "/proxy-sw.js?ref=" + encodeURIComponent(PROJECT_REF) +
+        "&key=" + encodeURIComponent(key);
+
+      if (!("serviceWorker" in navigator)) {
+        msg.textContent = "مرورگر از Service Worker پشتیبانی نمی‌کند.";
+        return;
+      }
+
+      const expectedSw = new URL(swUrl, location.origin).href;
+      const currentSw = navigator.serviceWorker.controller && navigator.serviceWorker.controller.scriptURL;
+      if (currentSw === expectedSw) {
+        setSavedKey(key);
+        try {
+          const reg = await navigator.serviceWorker.getRegistration("/");
+          if (reg) await Promise.race([reg.update(), new Promise((r) => setTimeout(r, 800))]);
+        } catch {}
+        location.replace("/k/");
+        return;
+      }
+
+      msg.textContent = "در حال بررسی...";
+      try {
+        const check = await fetch(supabaseBase + "/check?__gate=" + encodeURIComponent(key), {
+          cache: "no-store",
+        });
+        if (!check.ok) {
+          clearSavedKey();
+          msg.textContent = "Not Found";
+          return;
+        }
+
+        setSavedKey(key);
+        msg.textContent = "در حال اتصال...";
+
+        const controllerReady = new Promise((resolve) => {
+          navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true });
+        });
+
+        const reg = await navigator.serviceWorker.register(swUrl, { scope: "/" });
+        const sw = reg.installing || reg.waiting;
+        if (sw) {
+          await new Promise((resolve) => {
+            sw.addEventListener("statechange", () => {
+              if (sw.state === "activated" || sw.state === "redundant") resolve();
+            });
+          });
+        }
+
+        await navigator.serviceWorker.ready;
+        if (!navigator.serviceWorker.controller || navigator.serviceWorker.controller.scriptURL !== expectedSw) {
+          await Promise.race([controllerReady, new Promise((r) => setTimeout(r, 1500))]);
+        }
+        location.replace("/k/");
+      } catch (err) {
+        msg.textContent = "خطا در اتصال: " + err.message;
+      }
+    }
+
+    let taps = 0;
+    let tapTimer;
+    msg.addEventListener("click", () => {
+      taps++;
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => { taps = 0; }, 1500);
+      if (taps >= 5) {
+        taps = 0;
+        const entered = prompt("Key:");
+        if (entered) unlock(entered.trim());
+      }
+    });
+
+    const qKey = new URLSearchParams(location.search).get("auth");
+    const pMatch = location.pathname.match(/^\/auth\/([^/]+)\/?$/);
+    const initialKey = qKey || (pMatch ? decodeURIComponent(pMatch[1]) : "") || getSavedKey();
+    if (initialKey) unlock(initialKey);
+  </script>
+</body>
+</html>
