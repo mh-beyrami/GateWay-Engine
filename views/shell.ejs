@@ -141,10 +141,6 @@
         }
         #local-error, .gateway-view { padding-bottom: 0 !important; }
 
-        #tg-view-layer {
-            background: var(--bg-chrome) !important;
-        }
-
         #__engine_bar__ {
             background: var(--bg-chrome) !important;
             border-top: 1px solid var(--border-subtle) !important;
@@ -227,7 +223,6 @@
         <section id="local-error" class="error-layout" hidden>
             <%- include('error-card', { issue: null, address: '', retryUrl: '' }) %>
         </section>
-        <div id="tg-view-layer" hidden></div>
     </div>
 
     <div id="__engine_bar__" style="display: none;">
@@ -359,14 +354,11 @@
         const moreMenuBtn = document.getElementById('more-menu-button');
         const moreMenu = document.getElementById('more-menu');
         const menuOpenTg = document.getElementById('menu-open-tg');
-        const menuOpenTgLabel = document.getElementById('menu-open-tg-label');
         const menuLockCover = document.getElementById('menu-lock-cover');
-        const tgViewLayer = document.getElementById('tg-view-layer');
 
         const tabs = [];
         let activeTab;
         let linkActionTarget;
-        let isTgActive = false;
         let isStealthLocked = true;
 
         function syncSystemStatusBar() {
@@ -495,7 +487,6 @@
 
         function panicLockToCover() {
             setMenuOpen(false);
-            hideTelegramView();
             while (tabs.length > 1) {
                 const extra = tabs.pop();
                 clearLoad(extra.load);
@@ -530,45 +521,14 @@
             moreMenuBtn.setAttribute('aria-expanded', String(open));
         }
 
-        function updateTgMenuState() {
-            menuOpenTgLabel.textContent = isTgActive ? 'بازگشت به مرورگر' : 'تلگرام';
-        }
-
-        function openTelegramView() {
-            if (!tgViewLayer.querySelector('iframe')) {
-                const frame = document.createElement('iframe');
-                frame.src = TELEGRAM_APP_URL;
-                frame.title = 'Telegram';
-                frame.allow = 'microphone; camera; autoplay; clipboard-read; clipboard-write; fullscreen';
-                tgViewLayer.appendChild(frame);
-            }
-            tgViewLayer.hidden = false;
-            isTgActive = true;
-            updateTgMenuState();
-            syncSystemStatusBar();
-            syncBar();
-            syncViewportLayout();
-        }
-
-        function hideTelegramView() {
-            tgViewLayer.hidden = true;
-            isTgActive = false;
-            updateTgMenuState();
-            syncSystemStatusBar();
-            syncBar();
-            syncViewportLayout();
-        }
-
         moreMenuBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            updateTgMenuState();
             setMenuOpen(moreMenu.hidden);
         });
 
         menuOpenTg.addEventListener('click', () => {
             setMenuOpen(false);
-            if (isTgActive) hideTelegramView();
-            else openTelegramView();
+            window.location.assign(TELEGRAM_APP_URL);
         });
 
         menuLockCover.addEventListener('click', () => {
@@ -619,14 +579,13 @@
         }
 
         function renderFeedback() {
-            const showBar = !isStealthLocked && !isTgActive &&
+            const showBar = !isStealthLocked &&
                 Boolean(activeTab.url || activeTab.load.status !== 'idle');
-            const showHome = !isStealthLocked && !isTgActive && !showBar;
+            const showHome = !isStealthLocked && !showBar;
             browserHome.hidden = !showHome;
             browserShell.classList.toggle('home-active', showHome);
-            browserShell.classList.toggle('telegram-active', isTgActive);
             engineBar.style.display = showBar ? 'flex' : 'none';
-            if (isStealthLocked || isTgActive) return;
+            if (isStealthLocked) return;
 
             const { load, issue } = activeTab;
             engineBar.classList.toggle('has-load-feedback', load.status !== 'idle');
@@ -705,7 +664,6 @@
         }
 
         function activateTab(tab) {
-            if (isTgActive) hideTelegramView();
             if (tab !== activeTab && linkActions.open) linkActions.close('cancel');
             activeTab = tab;
             searchInput.value = '';
