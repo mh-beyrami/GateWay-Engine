@@ -5,7 +5,7 @@ const SUPABASE_BASE = PROJECT_REF
   ? `https://${PROJECT_REF}.supabase.co/functions/v1/tg-proxy`
   : "";
 
-const CACHE_NAME = "tg-static-k-v11";
+const CACHE_NAME = "tg-static-k-v12";
 
 const STRIP_HEADERS = new Set([
   "content-security-policy",
@@ -24,6 +24,7 @@ function isGatewayRoute(pathname) {
   return (
     pathname === "/" ||
     pathname === "/proxy-sw.js" ||
+    pathname === "/manifest.webmanifest" ||
     pathname === "/__p" ||
     pathname.startsWith("/__p/") ||
     pathname.startsWith("/__engine/") ||
@@ -74,7 +75,6 @@ self.addEventListener("fetch", (event) => {
   if (!GATE_KEY || !SUPABASE_BASE) return;
   if (isGatewayRoute(url.pathname)) return;
 
-  // جلوگیری از فول‌اسکرین شدن تلگرام روی پنجره اصلی (Top-Level)
   if (req.mode === "navigate" && req.destination === "document") {
     event.respondWith(Response.redirect(self.location.origin + "/", 302));
     return;
@@ -149,7 +149,7 @@ async function fetchFromSupabase(req, url) {
     (url.pathname === "/k/" || url.pathname.endsWith(".html"))
   ) {
     let html = await new Response(body).text();
-    const embeddedFix = `<script>(function(){try{if(window.top===window.self){location.replace('/');return;}var s=document.createElement('style');s.textContent='html.tg-ios-standalone #page-chats,html.tg-ios-standalone #auth-pages{top:0!important}html.tg-ios-standalone .media-viewer-topbar{top:0!important}';(document.head||document.documentElement).appendChild(s);var origOpen=window.open;if(typeof origOpen==='function'){window.open=function(u,t,f){if(t==='_top'||t==='_parent')t='_blank';return origOpen.call(this,u,t,f);};}document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[target]');if(a&&(a.target==='_top'||a.target==='_parent'))a.target='_blank';},true);}catch(_){}})();</script>`;
+    const embeddedFix = `<script>(function(){try{if(window.top===window.self){location.replace('/');return;}var s=document.createElement('style');s.textContent='html.tg-ios-standalone #page-chats,html.tg-ios-standalone #auth-pages{top:0!important}html.tg-ios-standalone .media-viewer-topbar{top:0!important}';(document.head||document.documentElement).appendChild(s);var origOpen=window.open;if(typeof origOpen==='function'){window.open=function(u,t,f){if(t==='_top'||t==='_parent')t='_blank';return origOpen.call(this,u,t,f);};}document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[target]');if(a&&(a.target==='_top'||a.target==='_parent'))a.target='_blank';},true);var stack=[{state:null,url:location.href}],index=0;function firePop(st){var ev;try{ev=new PopStateEvent('popstate',{state:st});}catch(_){ev=document.createEvent('Event');ev.initEvent('popstate',true,true);ev.state=st;}window.dispatchEvent(ev);}Object.defineProperty(window.history,'state',{get:function(){return stack[index]?stack[index].state:null;},configurable:true});Object.defineProperty(window.history,'length',{get:function(){return stack.length;},configurable:true});window.history.pushState=function(st,_u,u){var next=stack[index].url;if(u!==undefined&&u!==null&&u!==''){try{next=new URL(String(u),next).href;}catch(_){}}stack=stack.slice(0,index+1);stack.push({state:st,url:next});index=stack.length-1;};window.history.replaceState=function(st,_u,u){var next=stack[index].url;if(u!==undefined&&u!==null&&u!==''){try{next=new URL(String(u),next).href;}catch(_){}}stack[index]={state:st,url:next};};window.history.go=function(d){var delta=Number(d)||0;if(!delta)return;var nextIdx=index+delta;if(nextIdx<0||nextIdx>=stack.length)return;setTimeout(function(){if(nextIdx<0||nextIdx>=stack.length)return;index=nextIdx;firePop(stack[index].state);},0);};window.history.back=function(){window.history.go(-1);};window.history.forward=function(){window.history.go(1);};}catch(_){}})();</script>`;
     html = html.includes("</head>")
       ? html.replace("</head>", `${embeddedFix}</head>`)
       : embeddedFix + html;
