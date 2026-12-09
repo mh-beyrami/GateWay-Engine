@@ -212,6 +212,7 @@
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 4 3 11.2l6.6 2.4L18 7.5l-6.3 7.3 5.2 3.9L21 4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
                     <span id="menu-open-tg-label">تلگرام</span>
                 </button>
+                <button type="button" role="menuitem" id="menu-frame-check">بررسی حافظه و فایل</button>
                 <button type="button" role="menuitem" id="menu-lock-cover">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6v-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
                     <span>بازگشت به ماشین‌حساب</span>
@@ -359,6 +360,9 @@
         const menuOpenTg = document.getElementById('menu-open-tg');
         const menuOpenTgLabel = document.getElementById('menu-open-tg-label');
         const menuLockCover = document.getElementById('menu-lock-cover');
+        document.getElementById('menu-frame-check').addEventListener('click', () => {
+            location.assign('/__static/frame-check.html');
+        });
         const tgViewLayer = document.getElementById('tg-view-layer');
 
         const tabs = [];
