@@ -9,7 +9,7 @@ const WEB_PROXY_BASE = PROJECT_REF
   : "";
 
 const TG_CACHE_NAME = "tg-static-k-v13";
-const WEB_CACHE_NAME = "web-static-v4";
+const WEB_CACHE_NAME = "web-static-v5";
 const MAX_WEB_CACHE_ENTRIES = 400;
 const DEFAULT_SEARCH_ENGINE = "https://duckduckgo.com/?q=";
 const AD_HOSTS = [
@@ -83,7 +83,7 @@ function parseTargetUrl(rawQuery) {
 }
 
 function blankHtmlResponse() {
-  return new Response("<!doctype html><meta charset=\"utf-8\">", {
+  return new Response('<!doctype html><meta charset="utf-8">', {
     status: 200,
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
   });
@@ -91,7 +91,7 @@ function blankHtmlResponse() {
 
 function safeBackHtml() {
   return new Response(
-    `<!doctype html><meta charset="utf-8"><script>if(history.length>1)history.back();else if(parent!==window)parent.postMessage({type:'ENGINE_NAV',target:'MAIN'},'*');</script>`,
+    `<!doctype html><html dir="rtl"><meta charset="utf-8"><body style="margin:0;height:100vh;display:grid;place-items:center;background:#18181b;color:#e4e4e7;font-family:tahoma,sans-serif"><button onclick="if(history.length>1)history.back();else if(parent!==window)parent.postMessage({type:'ENGINE_NAV',target:'MAIN'},'*');" style="padding:10px 18px;border-radius:10px;border:1px solid #3f3f46;background:#27272a;color:#fff;font-size:14px">بازگشت</button><script>if(history.length>1)history.back();</script></body></html>`,
     { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }
   );
 }
@@ -305,7 +305,7 @@ async function fetchWebFromSupabase(req, rawTarget) {
   const headers = new Headers();
   for (const [k, v] of upstream.headers.entries()) {
     const lk = k.toLowerCase();
-    if (!STRIP_HEADERS.has(lk) && !lk.startsWith("x-proxy-") && lk !== "x-gateway-handled") {
+    if (!STRIP_HEADERS.has(lk) && !lk.startsWith("x-proxy-") && lk !== "x-gateway-handled" && lk !== "x-final-url") {
       headers.set(k, v);
     }
   }
@@ -330,8 +330,7 @@ async function fetchWebFromSupabase(req, rawTarget) {
     return blankHtmlResponse();
   }
 
-  // Sniff first chunk for document/iframe navigations when content-type is plain or missing
-  if (body && isDoc && (!ct || ct.startsWith("text/plain"))) {
+  if (body && isDoc && upstream.status === 200 && (!ct || ct.startsWith("text/plain"))) {
     const reader = body.getReader();
     const first = await reader.read();
     if (first.done || !first.value || first.value.byteLength === 0) {

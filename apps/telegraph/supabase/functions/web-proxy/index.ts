@@ -118,14 +118,14 @@ function escapeHtml(str: string): string {
 }
 
 function renderBlankHtml(): Response {
-  return new Response("<!doctype html><html><head><meta charset=\"utf-8\"></head><body></body></html>", {
+  return new Response('<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>', {
     status: 200,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "x-real-content-type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Expose-Headers": "*",
+      "Access-Control-Expose-Headers": "x-real-content-type, x-proxy-location, x-proxy-set-cookie, x-gateway-handled, x-final-url",
       "x-gateway-handled": "1",
     },
   });
@@ -137,14 +137,14 @@ function renderSafeNavigationRecovery(): Response {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>در حال بازگشت...</title>
+  <title>صفحه خالی</title>
   <style>
     html, body { margin: 0; height: 100%; display: grid; place-items: center; background: #18181b; color: #e4e4e7; font-family: tahoma, sans-serif; }
     button { padding: 10px 18px; border-radius: 10px; border: 1px solid #3f3f46; background: #27272a; color: #fff; font-size: 14px; cursor: pointer; }
   </style>
 </head>
 <body>
-  <button type="button" onclick="goBack()">بازگشت به صفحه قبل</button>
+  <button type="button" onclick="goBack()">بازگشت</button>
   <script>
     function goBack() {
       if (window.history.length > 1) {
@@ -153,7 +153,9 @@ function renderSafeNavigationRecovery(): Response {
         window.parent.postMessage({ type: 'ENGINE_NAV', target: 'MAIN' }, '*');
       }
     }
-    goBack();
+    if (window.history.length > 1) {
+      window.history.back();
+    }
   </script>
 </body>
 </html>`;
@@ -164,7 +166,7 @@ function renderSafeNavigationRecovery(): Response {
       "x-real-content-type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Expose-Headers": "*",
+      "Access-Control-Expose-Headers": "x-real-content-type, x-proxy-location, x-proxy-set-cookie, x-gateway-handled, x-final-url",
       "x-gateway-handled": "1",
     },
   });
@@ -263,7 +265,7 @@ function renderGatewayErrorHtml(status: number, issue: GatewayIssue, target?: UR
       "x-real-content-type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Expose-Headers": "*",
+      "Access-Control-Expose-Headers": "x-real-content-type, x-proxy-location, x-proxy-set-cookie, x-gateway-handled, x-final-url",
       "x-gateway-handled": "1",
     },
   });
@@ -682,7 +684,7 @@ function baseCorsHeaders(): Headers {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD",
     "Access-Control-Allow-Headers": "*",
-    "Access-Control-Expose-Headers": "*",
+    "Access-Control-Expose-Headers": "x-real-content-type, x-proxy-location, x-proxy-set-cookie, x-gateway-handled, x-final-url",
   });
 }
 
@@ -761,15 +763,67 @@ Deno.serve(async (req) => {
   const controller = new AbortController();
   const timeout = isDoc ? setTimeout(() => controller.abort(), 25_000) : undefined;
 
-  let upstreamRes: Response;
+  let currentMethod = req.method;
+  let currentBody: BodyInit | null | undefined = ["GET", "HEAD"].includes(currentMethod) ? undefined : req.body;
+  const collectedCookies: string[] = [];
+  const jarCookies = new Map<string, string>();
+  let upstreamRes!: Response;
+
   try {
-    upstreamRes = await fetch(target.href, {
-      method: req.method,
-      headers: outHeaders,
-      body: ["GET", "HEAD"].includes(req.method) ? undefined : req.body,
-      redirect: "manual",
-      signal: controller.signal,
-    });
+    for (let hop = 0; hop < 8; hop++) {
+      if (jarCookies.size > 0) {
+        outHeaders.set(
+          "Cookie",
+          Array.from(jarCookies.entries())
+            .map(([k, v]) => `${k}=${v}`)
+            .join("; ")
+        );
+      }
+
+      upstreamRes = await fetch(target.href, {
+        method: currentMethod,
+        headers: outHeaders,
+        body: currentBody,
+        redirect: "manual",
+        signal: controller.signal,
+      });
+
+      const hopCookies = typeof upstreamRes.headers.getSetCookie === "function"
+        ? upstreamRes.headers.getSetCookie()
+        : [];
+      for (const c of hopCookies) {
+        collectedCookies.push(c.replace(/;\s*domain=[^;]*/gi, ""));
+        const pair = c.split(";")[0];
+        const eq = pair.indexOf("=");
+        if (eq > 0) {
+          jarCookies.set(pair.slice(0, eq).trim(), pair.slice(eq + 1).trim());
+        }
+      }
+
+      const loc = upstreamRes.headers.get("location");
+      if (REDIRECT_STATUSES.has(upstreamRes.status) && loc) {
+        let nextUrl: URL;
+        try {
+          nextUrl = new URL(loc, target.href);
+        } catch {
+          break;
+        }
+        if ((nextUrl.protocol !== "http:" && nextUrl.protocol !== "https:") || nextUrl.href === target.href) {
+          break;
+        }
+        await upstreamRes.body?.cancel().catch(() => {});
+        target = nextUrl;
+        outHeaders.set("Referer", target.href);
+        outHeaders.set("Origin", target.origin);
+        if ([301, 302, 303].includes(upstreamRes.status) && currentMethod !== "GET" && currentMethod !== "HEAD") {
+          currentMethod = "GET";
+          currentBody = undefined;
+          outHeaders.delete("content-type");
+        }
+        continue;
+      }
+      break;
+    }
   } catch (err) {
     if (timeout) clearTimeout(timeout);
     if (isSubFrame) return renderBlankHtml();
@@ -789,20 +843,16 @@ Deno.serve(async (req) => {
     return isSubFrame ? renderBlankHtml() : renderSafeNavigationRecovery();
   }
 
-  // Prevent raw CSS/JS code from rendering visually inside nested ad iframes
   if (isSubFrame && (contentType.includes("text/css") || /javascript|ecmascript/.test(contentType))) {
     return renderBlankHtml();
   }
 
   const resHeaders = baseCorsHeaders();
   resHeaders.set("x-gateway-handled", "1");
+  resHeaders.set("x-final-url", target.href);
 
-  const setCookies = typeof upstreamRes.headers.getSetCookie === "function"
-    ? upstreamRes.headers.getSetCookie()
-    : [];
-  if (setCookies.length > 0) {
-    const rewrittenCookies = setCookies.map((c) => c.replace(/;\s*domain=[^;]*/gi, ""));
-    resHeaders.set("x-proxy-set-cookie", JSON.stringify(rewrittenCookies));
+  if (collectedCookies.length > 0) {
+    resHeaders.set("x-proxy-set-cookie", JSON.stringify(collectedCookies));
   }
 
   const interactiveError =
@@ -815,14 +865,14 @@ Deno.serve(async (req) => {
     status < 600 &&
     !interactiveError &&
     !rangeIn &&
-    req.method !== "HEAD" &&
+    currentMethod !== "HEAD" &&
     isDoc
   ) {
     if (isSubFrame) return renderBlankHtml();
     const retryAfter = upstreamRes.headers.get("retry-after");
     const errResp = renderGatewayErrorHtml(status, upstreamIssue(status), target);
     if (retryAfter) errResp.headers.set("retry-after", retryAfter);
-    if (setCookies.length > 0) {
+    if (collectedCookies.length > 0) {
       errResp.headers.set("x-proxy-set-cookie", resHeaders.get("x-proxy-set-cookie")!);
     }
     return errResp;
@@ -846,7 +896,7 @@ Deno.serve(async (req) => {
   }
 
   const mightBeTextOrSniffableHtml =
-    req.method !== "HEAD" &&
+    currentMethod !== "HEAD" &&
     !rangeIn &&
     (contentType.includes("text/html") ||
       contentType.includes("text/css") ||
@@ -854,7 +904,7 @@ Deno.serve(async (req) => {
       (isDoc && (!contentType || contentType.includes("text/plain") || contentType.includes("xhtml"))));
 
   if (!mightBeTextOrSniffableHtml) {
-    if (isDoc && status === 200 && req.method !== "HEAD" && !rangeIn) {
+    if (isDoc && status === 200 && currentMethod !== "HEAD" && !rangeIn) {
       const bytes = new Uint8Array(await upstreamRes.arrayBuffer());
       if (bytes.byteLength === 0) {
         return isSubFrame ? renderBlankHtml() : renderSafeNavigationRecovery();
