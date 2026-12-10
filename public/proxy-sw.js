@@ -9,14 +9,40 @@ const WEB_PROXY_BASE = PROJECT_REF
   : "";
 
 const TG_CACHE_NAME = "tg-static-k-v13";
-const WEB_CACHE_NAME = "web-static-v2";
+const WEB_CACHE_NAME = "web-static-v4";
 const MAX_WEB_CACHE_ENTRIES = 400;
 const DEFAULT_SEARCH_ENGINE = "https://duckduckgo.com/?q=";
-const AD_HOSTS = ["juicyads.com", "juicyads.rocks", "jads.co", "onclckmn.com", "rapidfire.cc"];
+const AD_HOSTS = [
+  "juicyads.com",
+  "juicyads.rocks",
+  "jads.co",
+  "onclckmn.com",
+  "rapidfire.cc",
+  "yektanet.com",
+  "sabavision.com",
+  "tapsell.ir",
+  "mediaad.org",
+  "kaprila.com",
+  "najva.com",
+  "adro.co",
+  "adnegah.net",
+  "anetwork.ir",
+  "clickyab.com",
+  "doubleclick.net",
+  "googlesyndication.com",
+  "googleadservices.com",
+  "adnxs.com",
+  "taboola.com",
+  "outbrain.com",
+  "popads.net",
+  "propellerads.com",
+  "mgid.com",
+];
 
 const STRIP_HEADERS = new Set([
   "content-security-policy",
   "content-security-policy-report-only",
+  "content-disposition",
   "permissions-policy",
   "feature-policy",
   "strict-transport-security",
@@ -54,6 +80,20 @@ function parseTargetUrl(rawQuery) {
   if (/^https?:\/\//i.test(target)) return target;
   if (target.includes(".") && !/\s/.test(target)) return `https://${target}`;
   return `${DEFAULT_SEARCH_ENGINE}${encodeURIComponent(target)}`;
+}
+
+function blankHtmlResponse() {
+  return new Response("<!doctype html><meta charset=\"utf-8\">", {
+    status: 200,
+    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
+function safeBackHtml() {
+  return new Response(
+    `<!doctype html><meta charset="utf-8"><script>if(history.length>1)history.back();else if(parent!==window)parent.postMessage({type:'ENGINE_NAV',target:'MAIN'},'*');</script>`,
+    { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }
+  );
 }
 
 function isImmutableTgAsset(pathname) {
@@ -189,9 +229,14 @@ async function handleLocalSetTarget(req) {
 }
 
 async function fetchWebFromSupabase(req, rawTarget) {
-  const targetEndpoint = new URL(WEB_PROXY_BASE);
-  targetEndpoint.searchParams.set("__gate", GATE_KEY);
-  targetEndpoint.searchParams.set("__url", rawTarget);
+  const isDoc =
+    req.mode === "navigate" ||
+    req.destination === "document" ||
+    req.destination === "iframe" ||
+    req.destination === "frame";
+  const isSubFrame =
+    Boolean(req.referrer && req.referrer.includes("/__p/")) &&
+    (req.destination === "iframe" || req.destination === "frame");
 
   const reqHeaders = new Headers();
   const accept = req.headers.get("accept");
@@ -201,36 +246,60 @@ async function fetchWebFromSupabase(req, rawTarget) {
   const range = req.headers.get("range");
   if (range) reqHeaders.set("range", range);
   if (req.referrer) reqHeaders.set("x-proxy-referer", req.referrer);
-
-  const isDoc =
-    req.mode === "navigate" ||
-    req.destination === "document" ||
-    req.destination === "iframe" ||
-    req.destination === "frame";
   if (isDoc) reqHeaders.set("x-proxy-is-document", "1");
+  if (isSubFrame) reqHeaders.set("x-proxy-subframe", "1");
 
-  const init = {
-    method: req.method,
-    headers: reqHeaders,
-    mode: "cors",
-    credentials: "omit",
-    cache: "no-cache",
-    redirect: "manual",
-  };
-
-  if (req.method !== "GET" && req.method !== "HEAD") {
-    init.body = await req.arrayBuffer();
+  let method = req.method;
+  let bodyBuf = null;
+  if (method !== "GET" && method !== "HEAD") {
+    bodyBuf = await req.arrayBuffer();
   }
 
-  const upstream = await fetch(targetEndpoint.toString(), init);
+  let currentTarget = rawTarget;
+  let upstream = null;
 
-  if (upstream.status === 404 && !upstream.headers.has("x-gateway-handled")) {
-    return fetch(req);
+  for (let hop = 0; hop < 6; hop++) {
+    const targetEndpoint = new URL(WEB_PROXY_BASE);
+    targetEndpoint.searchParams.set("__gate", GATE_KEY);
+    targetEndpoint.searchParams.set("__url", currentTarget);
+
+    const init = {
+      method,
+      headers: reqHeaders,
+      mode: "cors",
+      credentials: "omit",
+      cache: "no-cache",
+      redirect: "manual",
+    };
+    if (bodyBuf && method !== "GET" && method !== "HEAD") {
+      init.body = bodyBuf;
+    }
+
+    upstream = await fetch(targetEndpoint.toString(), init);
+
+    if (upstream.status === 404 && !upstream.headers.has("x-gateway-handled")) {
+      return fetch(req);
+    }
+
+    const proxyLocation = upstream.headers.get("x-proxy-location");
+    if (proxyLocation && [301, 302, 303, 307, 308].includes(upstream.status)) {
+      const nextUrl = proxyLocation.startsWith("/__p/")
+        ? proxyLocation.slice("/__p/".length)
+        : new URL(proxyLocation, self.location.origin).pathname.slice("/__p/".length);
+      if (!nextUrl || nextUrl === currentTarget) break;
+      currentTarget = nextUrl;
+      if ([301, 302, 303].includes(upstream.status)) {
+        method = "GET";
+        bodyBuf = null;
+        reqHeaders.delete("content-type");
+      }
+      continue;
+    }
+    break;
   }
 
-  const proxyLocation = upstream.headers.get("x-proxy-location");
-  if (proxyLocation && [301, 302, 303, 307, 308].includes(upstream.status)) {
-    return Response.redirect(new URL(proxyLocation, self.location.origin).href, upstream.status);
+  if (isDoc && (upstream.status === 204 || upstream.status === 205)) {
+    return isSubFrame ? blankHtmlResponse() : safeBackHtml();
   }
 
   const headers = new Headers();
@@ -254,7 +323,47 @@ async function fetchWebFromSupabase(req, rawTarget) {
     } catch {}
   }
 
-  const body = upstream.status === 204 || upstream.status === 304 ? null : upstream.body;
+  let body = upstream.status === 204 || upstream.status === 304 ? null : upstream.body;
+  const ct = (headers.get("content-type") || "").toLowerCase();
+
+  if (isSubFrame && (ct.includes("text/css") || /javascript|ecmascript/.test(ct))) {
+    return blankHtmlResponse();
+  }
+
+  // Sniff first chunk for document/iframe navigations when content-type is plain or missing
+  if (body && isDoc && (!ct || ct.startsWith("text/plain"))) {
+    const reader = body.getReader();
+    const first = await reader.read();
+    if (first.done || !first.value || first.value.byteLength === 0) {
+      return isSubFrame ? blankHtmlResponse() : safeBackHtml();
+    }
+    const preview = new TextDecoder().decode(first.value.slice(0, 256)).trimStart().toLowerCase();
+    if (
+      preview.startsWith("<!doctype") ||
+      preview.startsWith("<html") ||
+      preview.startsWith("<head") ||
+      preview.startsWith("<body") ||
+      preview.startsWith("<div") ||
+      preview.startsWith("<script") ||
+      preview.startsWith("<style")
+    ) {
+      headers.set("content-type", "text/html; charset=utf-8");
+    }
+    body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(first.value);
+      },
+      async pull(controller) {
+        const { done, value } = await reader.read();
+        if (done) controller.close();
+        else controller.enqueue(value);
+      },
+      cancel(reason) {
+        reader.cancel(reason);
+      },
+    });
+  }
+
   return new Response(body, {
     status: upstream.status,
     statusText: upstream.statusText,
@@ -265,7 +374,12 @@ async function fetchWebFromSupabase(req, rawTarget) {
 async function handleWebProxy(req, url) {
   const rawTarget = (url.pathname.slice("/__p/".length) + url.search).replace(/^(https?):\/(?!\/)/i, "$1://");
   if (isBlockedAdUrl(rawTarget)) {
-    return new Response(null, { status: 204 });
+    const isDoc = req.mode === "navigate" || req.destination === "document" || req.destination === "iframe";
+    const isSubFrame =
+      Boolean(req.referrer && req.referrer.includes("/__p/")) &&
+      (req.destination === "iframe" || req.destination === "frame");
+    if (isSubFrame) return blankHtmlResponse();
+    return isDoc ? safeBackHtml() : new Response(null, { status: 204 });
   }
 
   const canCache = req.method === "GET" && !req.headers.has("range") && isCacheableWebAsset(req, rawTarget);

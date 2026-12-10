@@ -5,11 +5,37 @@ const BROWSER_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const INTERACTIVE_ERROR_STATUSES = new Set([401, 403, 429]);
-const AD_HOSTS = ["juicyads.com", "juicyads.rocks", "jads.co", "onclckmn.com", "rapidfire.cc"];
+const AD_HOSTS = [
+  "juicyads.com",
+  "juicyads.rocks",
+  "jads.co",
+  "onclckmn.com",
+  "rapidfire.cc",
+  "yektanet.com",
+  "sabavision.com",
+  "tapsell.ir",
+  "mediaad.org",
+  "kaprila.com",
+  "najva.com",
+  "adro.co",
+  "adnegah.net",
+  "anetwork.ir",
+  "clickyab.com",
+  "doubleclick.net",
+  "googlesyndication.com",
+  "googleadservices.com",
+  "adnxs.com",
+  "taboola.com",
+  "outbrain.com",
+  "popads.net",
+  "propellerads.com",
+  "mgid.com",
+];
 
 const REMOVED_HEADERS = new Set([
   "content-security-policy",
   "content-security-policy-report-only",
+  "content-disposition",
   "x-frame-options",
   "x-content-type-options",
   "cross-origin-resource-policy",
@@ -56,12 +82,92 @@ function isBlockedAdUrl(value: string): boolean {
   }
 }
 
+function isLogOrDownloadTrap(target: URL, contentType: string): boolean {
+  if (/\.log$/i.test(target.pathname)) return true;
+  if (
+    contentType.includes("application/octet-stream") ||
+    contentType.includes("text/x-log") ||
+    contentType.includes("application/x-log")
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function looksLikeHtml(text: string): boolean {
+  const sample = text.trimStart().slice(0, 256).toLowerCase();
+  return (
+    sample.startsWith("<!doctype") ||
+    sample.startsWith("<html") ||
+    sample.startsWith("<head") ||
+    sample.startsWith("<body") ||
+    sample.startsWith("<meta") ||
+    sample.startsWith("<title") ||
+    sample.startsWith("<div") ||
+    sample.startsWith("<script") ||
+    sample.startsWith("<style")
+  );
+}
+
 function escapeHtml(str: string): string {
   return String(str)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function renderBlankHtml(): Response {
+  return new Response("<!doctype html><html><head><meta charset=\"utf-8\"></head><body></body></html>", {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "x-real-content-type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Expose-Headers": "*",
+      "x-gateway-handled": "1",
+    },
+  });
+}
+
+function renderSafeNavigationRecovery(): Response {
+  const html = `<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>در حال بازگشت...</title>
+  <style>
+    html, body { margin: 0; height: 100%; display: grid; place-items: center; background: #18181b; color: #e4e4e7; font-family: tahoma, sans-serif; }
+    button { padding: 10px 18px; border-radius: 10px; border: 1px solid #3f3f46; background: #27272a; color: #fff; font-size: 14px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <button type="button" onclick="goBack()">بازگشت به صفحه قبل</button>
+  <script>
+    function goBack() {
+      if (window.history.length > 1) {
+        window.history.back();
+      } else if (window.parent !== window) {
+        window.parent.postMessage({ type: 'ENGINE_NAV', target: 'MAIN' }, '*');
+      }
+    }
+    goBack();
+  </script>
+</body>
+</html>`;
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "x-real-content-type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Expose-Headers": "*",
+      "x-gateway-handled": "1",
+    },
+  });
 }
 
 function upstreamIssue(status: number): GatewayIssue {
@@ -154,6 +260,7 @@ function renderGatewayErrorHtml(status: number, issue: GatewayIssue, target?: UR
     status,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
+      "x-real-content-type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Expose-Headers": "*",
@@ -168,11 +275,6 @@ function getInjectedScript(currentUrl: string): string {
 (function () {
     const initialUrl = ${JSON.stringify(currentUrl)};
     const systemPrefixes = ${JSON.stringify(SYSTEM_PREFIXES)};
-    if (window.parent !== window) {
-        window.parent.postMessage({ type: 'ENGINE_PAGE_START', url: location.href }, location.origin);
-    }
-
-    window.open = function () { return null; };
 
     function unwrap(value) {
         let result = String(value);
@@ -190,6 +292,21 @@ function getInjectedScript(currentUrl: string): string {
         }
         return result;
     }
+
+    const originalPushState = history.pushState;
+    const originalReplaceState = history.replaceState;
+
+    if (location.pathname.startsWith('/__p/') && unwrap(location.href) !== initialUrl) {
+        try {
+            originalReplaceState.call(history, history.state, '', '/__p/' + initialUrl);
+        } catch {}
+    }
+
+    if (window.parent !== window) {
+        window.parent.postMessage({ type: 'ENGINE_PAGE_START', url: location.href }, location.origin);
+    }
+
+    window.open = function () { return null; };
 
     function currentUrl() {
         const target = unwrap(location.href);
@@ -221,7 +338,11 @@ function getInjectedScript(currentUrl: string): string {
 
     function navigate(value) {
         const resolved = resolveUrl(value);
-        if (resolved) window.parent.postMessage({ type: 'ENGINE_NAV', target: resolved }, '*');
+        if (!resolved) return;
+        try {
+            if (/\.log$/i.test(new URL(resolved).pathname)) return;
+        } catch {}
+        window.parent.postMessage({ type: 'ENGINE_NAV', target: resolved }, '*');
     }
 
     window.addEventListener('keydown', function (event) {
@@ -306,7 +427,10 @@ function getInjectedScript(currentUrl: string): string {
         event.preventDefault();
         if (event.ctrlKey || event.metaKey || event.shiftKey || link.target === '_blank') {
             const target = resolveUrl(href);
-            if (target) window.parent.postMessage({ type: 'ENGINE_NEW_TAB', target, activate: event.shiftKey || (!event.ctrlKey && !event.metaKey) }, '*');
+            if (target) {
+                try { if (/\.log$/i.test(new URL(target).pathname)) return; } catch {}
+                window.parent.postMessage({ type: 'ENGINE_NEW_TAB', target, activate: event.shiftKey || (!event.ctrlKey && !event.metaKey) }, '*');
+            }
         } else {
             navigate(href);
         }
@@ -383,7 +507,6 @@ function getInjectedScript(currentUrl: string): string {
         return el;
     };
 
-    const originalPushState = history.pushState;
     history.pushState = function(state, unused, url) {
         if (url) url = proxify(url.toString());
         const result = originalPushState.call(this, state, unused, url);
@@ -391,7 +514,6 @@ function getInjectedScript(currentUrl: string): string {
         return result;
     };
 
-    const originalReplaceState = history.replaceState;
     history.replaceState = function(state, unused, url) {
         if (url) url = proxify(url.toString());
         const result = originalReplaceState.call(this, state, unused, url);
@@ -583,10 +705,13 @@ Deno.serve(async (req) => {
   }
 
   const isDoc = req.headers.get("x-proxy-is-document") === "1";
+  const isSubFrame = req.headers.get("x-proxy-subframe") === "1";
   let rawTarget = (parsed.searchParams.get("__url") || "").trim();
   rawTarget = rawTarget.replace(/^(https?):\/(?!\/)/i, "$1://");
 
   if (isBlockedAdUrl(rawTarget)) {
+    if (isSubFrame) return renderBlankHtml();
+    if (isDoc) return renderSafeNavigationRecovery();
     cors.set("x-gateway-handled", "1");
     return new Response(null, { status: 204, headers: cors });
   }
@@ -598,6 +723,7 @@ Deno.serve(async (req) => {
       throw new Error("Unsupported protocol");
     }
   } catch {
+    if (isSubFrame) return renderBlankHtml();
     if (isDoc) return renderGatewayErrorHtml(400, INVALID_ADDRESS);
     cors.set("Content-Type", "text/plain");
     cors.set("x-gateway-handled", "1");
@@ -646,6 +772,7 @@ Deno.serve(async (req) => {
     });
   } catch (err) {
     if (timeout) clearTimeout(timeout);
+    if (isSubFrame) return renderBlankHtml();
     const { status, issue } = connectionIssue(err);
     if (isDoc) return renderGatewayErrorHtml(status, issue, target);
     cors.set("Content-Type", "text/plain");
@@ -657,6 +784,15 @@ Deno.serve(async (req) => {
 
   const status = upstreamRes.status;
   const contentType = String(upstreamRes.headers.get("content-type") || "").toLowerCase();
+
+  if (isDoc && (status === 204 || status === 205 || isLogOrDownloadTrap(target, contentType))) {
+    return isSubFrame ? renderBlankHtml() : renderSafeNavigationRecovery();
+  }
+
+  // Prevent raw CSS/JS code from rendering visually inside nested ad iframes
+  if (isSubFrame && (contentType.includes("text/css") || /javascript|ecmascript/.test(contentType))) {
+    return renderBlankHtml();
+  }
 
   const resHeaders = baseCorsHeaders();
   resHeaders.set("x-gateway-handled", "1");
@@ -682,6 +818,7 @@ Deno.serve(async (req) => {
     req.method !== "HEAD" &&
     isDoc
   ) {
+    if (isSubFrame) return renderBlankHtml();
     const retryAfter = upstreamRes.headers.get("retry-after");
     const errResp = renderGatewayErrorHtml(status, upstreamIssue(status), target);
     if (retryAfter) errResp.headers.set("retry-after", retryAfter);
@@ -708,26 +845,50 @@ Deno.serve(async (req) => {
     } catch {}
   }
 
-  const shouldRewriteText =
-    status === 200 &&
+  const mightBeTextOrSniffableHtml =
     req.method !== "HEAD" &&
     !rangeIn &&
     (contentType.includes("text/html") ||
       contentType.includes("text/css") ||
-      (isTurbopackRuntime(target) && /javascript|ecmascript/.test(contentType)));
+      (isTurbopackRuntime(target) && /javascript|ecmascript/.test(contentType)) ||
+      (isDoc && (!contentType || contentType.includes("text/plain") || contentType.includes("xhtml"))));
 
-  if (!shouldRewriteText) {
+  if (!mightBeTextOrSniffableHtml) {
+    if (isDoc && status === 200 && req.method !== "HEAD" && !rangeIn) {
+      const bytes = new Uint8Array(await upstreamRes.arrayBuffer());
+      if (bytes.byteLength === 0) {
+        return isSubFrame ? renderBlankHtml() : renderSafeNavigationRecovery();
+      }
+      return new Response(bytes, { status, headers: resHeaders });
+    }
     const body = status === 204 || status === 304 ? null : upstreamRes.body;
     return new Response(body, { status, headers: resHeaders });
   }
 
   const text = await upstreamRes.text();
-  if (contentType.includes("text/html")) {
+  if (isDoc && text.trim().length === 0) {
+    return isSubFrame ? renderBlankHtml() : renderSafeNavigationRecovery();
+  }
+
+  const isHtmlPayload =
+    contentType.includes("text/html") ||
+    contentType.includes("xhtml") ||
+    (isDoc && (!contentType || contentType.includes("text/plain")) && looksLikeHtml(text));
+
+  if (isHtmlPayload) {
+    resHeaders.set("Content-Type", "text/html; charset=utf-8");
+    resHeaders.set("x-real-content-type", "text/html; charset=utf-8");
     resHeaders.set("Referrer-Policy", "strict-origin-when-cross-origin");
     return new Response(rewriteResponse(text, target), { status, headers: resHeaders });
   }
-  if (isTurbopackRuntime(target) && /javascript|ecmascript/.test(contentType)) {
+
+  if (status === 200 && isTurbopackRuntime(target) && /javascript|ecmascript/.test(contentType)) {
     return new Response(rewriteTurbopackRuntime(text, target), { status, headers: resHeaders });
   }
-  return new Response(rewriteCssUrls(text, target), { status, headers: resHeaders });
+
+  if (status === 200 && contentType.includes("text/css")) {
+    return new Response(rewriteCssUrls(text, target), { status, headers: resHeaders });
+  }
+
+  return new Response(text, { status, headers: resHeaders });
 });
