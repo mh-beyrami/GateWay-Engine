@@ -212,6 +212,10 @@
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 4 3 11.2l6.6 2.4L18 7.5l-6.3 7.3 5.2 3.9L21 4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
                     <span id="menu-open-tg-label">تلگرام</span>
                 </button>
+                <button type="button" role="menuitem" id="menu-reload-tg" hidden>
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M20 12a8 8 0 1 0-2.34 5.66" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span>بارگذاری مجدد تلگرام</span>
+                </button>
                 <button type="button" role="menuitem" id="menu-lock-cover">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6v-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
                     <span>بازگشت به ماشین‌حساب</span>
@@ -281,6 +285,7 @@
         const moreMenu = document.getElementById('more-menu');
         const menuOpenTg = document.getElementById('menu-open-tg');
         const menuOpenTgLabel = document.getElementById('menu-open-tg-label');
+        const menuReloadTg = document.getElementById('menu-reload-tg');
         const menuLockCover = document.getElementById('menu-lock-cover');
         const tgViewLayer = document.getElementById('tg-view-layer');
 
@@ -401,24 +406,36 @@
             code: 'FRAME_LOAD_FAILED'
         };
 
-        let swRegistering = false;
-        async function ensureProxyServiceWorker() {
-            if (swRegistering || !('serviceWorker' in navigator)) return;
-            swRegistering = true;
-            try {
-                const res = await fetch('/__engine/sw-config', { cache: 'no-store' });
-                if (!res.ok) return;
-                const { ref, key } = await res.json();
-                if (!ref || !key) return;
-                const swUrl = '/proxy-sw.js?ref=' + encodeURIComponent(ref) + '&key=' + encodeURIComponent(key);
-                const expected = new URL(swUrl, location.origin).href;
-                const current = navigator.serviceWorker.controller && navigator.serviceWorker.controller.scriptURL;
-                if (current !== expected) {
-                    await navigator.serviceWorker.register(swUrl, { scope: '/' });
+        let swRegisterPromise = null;
+        async function ensureProxyServiceWorker(forceUpdate = false) {
+            if (!('serviceWorker' in navigator)) return;
+            if (swRegisterPromise) return swRegisterPromise;
+            swRegisterPromise = (async () => {
+                try {
+                    const res = await fetch('/__engine/sw-config', { cache: 'no-store' });
+                    if (!res.ok) return;
+                    const { ref, key } = await res.json();
+                    if (!ref || !key) return;
+                    const swUrl = '/proxy-sw.js?ref=' + encodeURIComponent(ref) + '&key=' + encodeURIComponent(key);
+                    const reg = await navigator.serviceWorker.register(swUrl, { scope: '/', updateViaCache: 'none' });
+                    if (forceUpdate || reg.waiting || reg.installing) {
+                        await Promise.race([reg.update(), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
+                    }
+                    const sw = reg.installing || reg.waiting;
+                    if (sw) {
+                        await new Promise((resolve) => {
+                            const done = () => resolve();
+                            setTimeout(done, 2000);
+                            sw.addEventListener('statechange', () => {
+                                if (sw.state === 'activated' || sw.state === 'redundant') done();
+                            });
+                        });
+                    }
+                } catch {} finally {
+                    swRegisterPromise = null;
                 }
-            } catch {} finally {
-                swRegistering = false;
-            }
+            })();
+            return swRegisterPromise;
         }
 
         function unlockBrowser() {
@@ -472,8 +489,16 @@
             moreMenuBtn.setAttribute('aria-expanded', String(open));
         }
 
-        function setTelegramVisible(visible) {
+        async function setTelegramVisible(visible) {
+            isTgActive = visible;
+            tgViewLayer.hidden = !visible;
+            menuOpenTgLabel.textContent = visible ? 'بازگشت به مرورگر' : 'تلگرام';
+            menuReloadTg.hidden = !visible;
+            syncBar();
+            syncViewportLayout();
             if (visible && !tgViewLayer.firstElementChild) {
+                await ensureProxyServiceWorker(true);
+                if (!isTgActive || tgViewLayer.firstElementChild) return;
                 const frame = document.createElement('iframe');
                 const hasSw = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);
                 frame.src = hasSw ? "/k/" : TELEGRAM_APP_URL;
@@ -481,11 +506,25 @@
                 frame.allow = 'microphone; camera; autoplay; clipboard-read; clipboard-write; fullscreen';
                 tgViewLayer.appendChild(frame);
             }
-            isTgActive = visible;
-            tgViewLayer.hidden = !visible;
-            menuOpenTgLabel.textContent = visible ? 'بازگشت به مرورگر' : 'تلگرام';
-            syncBar();
-            syncViewportLayout();
+        }
+
+        async function reloadTelegramApp() {
+            setMenuOpen(false);
+            try {
+                if ('caches' in window) {
+                    const keys = await caches.keys();
+                    await Promise.all(keys.filter((k) => k.startsWith('tg-static-')).map((k) => caches.delete(k)));
+                }
+            } catch {}
+            await ensureProxyServiceWorker(true);
+            tgViewLayer.innerHTML = '';
+            if (isTgActive) {
+                const frame = document.createElement('iframe');
+                frame.src = TELEGRAM_APP_URL;
+                frame.title = 'Telegram';
+                frame.allow = 'microphone; camera; autoplay; clipboard-read; clipboard-write; fullscreen';
+                tgViewLayer.appendChild(frame);
+            }
         }
 
         moreMenuBtn.addEventListener('click', (e) => {
@@ -496,6 +535,10 @@
         menuOpenTg.addEventListener('click', () => {
             setMenuOpen(false);
             setTelegramVisible(!isTgActive);
+        });
+
+        menuReloadTg.addEventListener('click', () => {
+            reloadTelegramApp();
         });
 
         menuLockCover.addEventListener('click', () => {

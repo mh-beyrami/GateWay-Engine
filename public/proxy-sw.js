@@ -8,7 +8,7 @@ const WEB_PROXY_BASE = PROJECT_REF
   ? `https://${PROJECT_REF}.supabase.co/functions/v1/web-proxy`
   : "";
 
-const TG_CACHE_NAME = "tg-static-k-v14";
+const TG_CACHE_NAME = "tg-static-k-v15";
 const WEB_CACHE_NAME = "web-static-v5";
 const MAX_WEB_CACHE_ENTRIES = 400;
 const DEFAULT_SEARCH_ENGINE = "https://duckduckgo.com/?q=";
