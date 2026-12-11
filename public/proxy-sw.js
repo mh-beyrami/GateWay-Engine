@@ -8,7 +8,7 @@ const WEB_PROXY_BASE = PROJECT_REF
   ? `https://${PROJECT_REF}.supabase.co/functions/v1/web-proxy`
   : "";
 
-const TG_CACHE_NAME = "tg-static-k-v13";
+const TG_CACHE_NAME = "tg-static-k-v14";
 const WEB_CACHE_NAME = "web-static-v5";
 const MAX_WEB_CACHE_ENTRIES = 400;
 const DEFAULT_SEARCH_ENGINE = "https://duckduckgo.com/?q=";
@@ -482,7 +482,9 @@ async function handleTgProxy(req, url) {
     if (cached) return cached;
 
     const fresh = await fetchTgFromSupabase(req, url);
-    if (fresh.status === 200) {
+    const ct = (fresh.headers.get("content-type") || "").toLowerCase();
+    const isBadMime = /\.(css|js|mjs|wasm)(?:\?|$)/i.test(url.pathname) && (ct.startsWith("text/plain") || ct.includes("text/html"));
+    if (fresh.status === 200 && !isBadMime) {
       cache.put(cacheKey, fresh.clone()).catch(() => {});
     }
     return fresh;
