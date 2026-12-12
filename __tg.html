@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Telegram</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: #212121;
+      color: #aaa;
+      font-family: tahoma, sans-serif;
+      display: grid;
+      place-items: center;
+      user-select: none;
+    }
+    @media (prefers-color-scheme: light) {
+      html, body { background: #ffffff; color: #555; }
+    }
+  </style>
+</head>
+<body>
+  <div id="msg">در حال آماده‌سازی...</div>
+  <script>
+    if (window.top === window.self) {
+      location.replace("/GateWay-Engine/");
+    }
+
+    const PROJECT_REF = "bbaryzngwacjjsuwmtqx";
+    const ACCESS_KEY = "Mohammad_1389";
+    const msg = document.getElementById("msg");
+
+    async function boot() {
+      if (window.top === window.self) return;
+      if (!ACCESS_KEY) {
+        msg.textContent = "کلید دسترسی تنظیم نشده است.";
+        return;
+      }
+      if (!("serviceWorker" in navigator)) {
+        msg.textContent = "مرورگر از Service Worker پشتیبانی نمی‌کند.";
+        return;
+      }
+
+      const supabaseBase = "https://" + PROJECT_REF + ".supabase.co/functions/v1/tg-proxy";
+      const swUrl = "/GateWay-Engine/proxy-sw.js";
+      const expectedSw = new URL(swUrl, location.origin).href;
+      const currentSw = navigator.serviceWorker.controller && navigator.serviceWorker.controller.scriptURL;
+
+      if (currentSw === expectedSw) {
+        try {
+          const reg = await navigator.serviceWorker.getRegistration("/GateWay-Engine/");
+          if (reg) await Promise.race([reg.update(), new Promise((r) => setTimeout(r, 800))]);
+        } catch {}
+        location.replace("/GateWay-Engine/k/");
+        return;
+      }
+
+      msg.textContent = "در حال اتصال...";
+      try {
+        const check = await fetch(supabaseBase + "/check?__gate=" + encodeURIComponent(ACCESS_KEY), {
+          cache: "no-store",
+        });
+        if (!check.ok) {
+          msg.textContent = "دسترسی تایید نشد.";
+          return;
+        }
+
+        const controllerReady = new Promise((resolve) => {
+          navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true });
+        });
+
+        const reg = await navigator.serviceWorker.register(swUrl, { scope: "/GateWay-Engine/" });
+        const sw = reg.installing || reg.waiting;
+        if (sw) {
+          await new Promise((resolve) => {
+            sw.addEventListener("statechange", () => {
+              if (sw.state === "activated" || sw.state === "redundant") resolve();
+            });
+          });
+        }
+
+        await navigator.serviceWorker.ready;
+        if (!navigator.serviceWorker.controller || navigator.serviceWorker.controller.scriptURL !== expectedSw) {
+          await Promise.race([controllerReady, new Promise((r) => setTimeout(r, 1500))]);
+        }
+        location.replace("/GateWay-Engine/k/");
+      } catch (err) {
+        msg.textContent = "خطا در اتصال: " + err.message;
+      }
+    }
+
+    boot();
+  </script>
+</body>
+</html>
