@@ -101,7 +101,7 @@ const WEB_PROXY_BASE = PROJECT_REF
     `const BASE_PATH = ${JSON.stringify(BASE)};
 const PROJECT_REF = ${JSON.stringify(tgProjectRef)};
 const GATE_KEY = ${JSON.stringify(tgAccessKey)};
-const SHELL_CACHE_NAME = "gw-shell-v14";
+const SHELL_CACHE_NAME = "gw-shell-v16";
 const TG_PROXY_BASE = PROJECT_REF
   ? \`https://\${PROJECT_REF}.supabase.co/functions/v1/tg-proxy\`
   : "";
@@ -289,7 +289,7 @@ function prefixGatewayPaths(text) {
 function buildSubGuard() {
   if (!BASE_PATH) return "";
   const origin = self.location.origin;
-  return \`(function(){if(globalThis.__GW_SUB_GUARD__)return;globalThis.__GW_SUB_GUARD__=true;const B=\${JSON.stringify(BASE_PATH)},O=\${JSON.stringify(origin)};function fix(u){try{const s=String(u);if(s.startsWith("/k/")||s.startsWith("/__sub__/"))return B+s;if(s.startsWith(O+"/k/")||s.startsWith(O+"/__sub__/"))return O+B+s.slice(O.length);}catch(_){}return u;}if(typeof fetch==="function"){const f=fetch;globalThis.fetch=function(i,n){if(typeof Request!=="undefined"&&i instanceof Request){const x=fix(i.url);if(x!==i.url)i=new Request(x,i);}else if(typeof i==="string"||(typeof URL!=="undefined"&&i instanceof URL)){i=fix(i);}return f.call(this,i,n);};}if(typeof XMLHttpRequest!=="undefined"){const o=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){const a=Array.from(arguments);a[1]=fix(u);return o.apply(this,a);};}if(typeof importScripts==="function"){const im=importScripts;globalThis.importScripts=function(){return im.apply(this,Array.from(arguments).map(fix));};}})();\`;
+  return `(function __gwSubGuard(){if(globalThis.__GW_SUB_GUARD__)return;globalThis.__GW_SUB_GUARD__=true;const B=${JSON.stringify(BASE_PATH)},O=${JSON.stringify(origin)};function fix(u){try{const s=String(u);if(s.startsWith("/k/")||s.startsWith("/__sub__/"))return B+s;if(s.startsWith(O+"/k/")||s.startsWith(O+"/__sub__/"))return O+B+s.slice(O.length);}catch(_){}return u;}if(typeof fetch==="function"){const f=fetch;globalThis.fetch=function(i,n){if(typeof Request!=="undefined"&&i instanceof Request){const x=fix(i.url);if(x!==i.url)i=new Request(x,i);}else if(typeof i==="string"||(typeof URL!=="undefined"&&i instanceof URL)){i=fix(i);}return f.call(this,i,n);};}if(typeof XMLHttpRequest!=="undefined"){const o=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){const a=Array.from(arguments);a[1]=fix(u);return o.apply(this,a);};}if(typeof importScripts==="function"){const im=importScripts;globalThis.importScripts=function(){return im.apply(this,Array.from(arguments).map(fix));};}if(typeof Worker==="function"){const W=Worker;globalThis.Worker=function(u,o){return o!==undefined?new W(fix(u),o):new W(fix(u));};globalThis.Worker.prototype=W.prototype;try{Object.setPrototypeOf(globalThis.Worker,W);}catch(_){}}if(typeof Blob==="function"){const OB=Blob,sc="("+__gwSubGuard.toString()+")();\\n";globalThis.Blob=function(p,o){if(!arguments.length)return new OB();if(o&&o.type&&/javascript/i.test(o.type)&&Array.isArray(p))p=[sc,...p];return o!==undefined?new OB(p,o):new OB(p);};globalThis.Blob.prototype=OB.prototype;try{Object.setPrototypeOf(globalThis.Blob,OB);}catch(_){}}})();`;
 }
 
 function prefixTgPaths(text) {
@@ -381,8 +381,19 @@ async function handleShellAsset(req) {
 
   swCode = replaceExact(
     swCode,
-    `  const validCaches = new Set([TG_CACHE_NAME, WEB_CACHE_NAME]);`,
-    `  const validCaches = new Set([SHELL_CACHE_NAME, TG_CACHE_NAME + "-sub-v8", WEB_CACHE_NAME]);`,
+    `  const validCaches = new Set([TG_CACHE_NAME, WEB_CACHE_NAME]);
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => !validCaches.has(k)).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );`,
+    `  const validCaches = new Set([SHELL_CACHE_NAME, TG_CACHE_NAME + "-sub-v10", WEB_CACHE_NAME]);
+  const isManagedCache = (k) => k.startsWith("gw-shell-") || k.startsWith("tg-static-") || k.startsWith("web-static-");
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => isManagedCache(k) && !validCaches.has(k)).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );`,
     'proxy-sw validCaches'
   );
 
@@ -689,7 +700,7 @@ async function handleWebProxy(req, url, subPath) {
     `async function handleTgProxy(req, url, subPath) {
   const canCache = req.method === "GET" && !req.headers.has("range");
   const cacheKey = url.origin + url.pathname + url.search;
-  const tgCache = TG_CACHE_NAME + "-sub-v8";
+  const tgCache = TG_CACHE_NAME + "-sub-v10";
 
   if (canCache && isImmutableTgAsset(subPath)) {
     const cache = await caches.open(tgCache);
@@ -718,6 +729,11 @@ async function handleWebProxy(req, url, subPath) {
       if (cached) return cached;
       throw err;
     }
+  }
+
+  if (canCache && subPath.startsWith("/k/") && subPath !== "/k/" && !subPath.endsWith(".html")) {
+    const localHit = (await caches.match(req).catch(() => null)) || (await caches.match(subPath).catch(() => null));
+    if (localHit) return localHit;
   }
 
   return fetchTgFromSupabase(req, url, subPath);
@@ -1086,6 +1102,13 @@ async function handleWebProxy(req, url, subPath) {
                     await ensureProxyServiceWorker(true);
                 }`,
     "shell non-blocking tg open"
+  );
+
+  shellHtml = replaceExact(
+    shellHtml,
+    "        window.addEventListener('message', (e) => {\n            const tab = tabs.find((item) => item.view.contentWindow === e.source);",
+    "        window.addEventListener('message', async (e) => {\n            if (e.origin === location.origin && e.data && e.data.type === 'GW_DOWNLOAD_BLOB' && e.data.buffer) {\n                try {\n                    const blob = new Blob([e.data.buffer], { type: e.data.mime || 'application/octet-stream' });\n                    const fileName = e.data.name || 'telegram-file';\n                    const standalone = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;\n                    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);\n                    if (isIOS && standalone && navigator.canShare) {\n                        try {\n                            const file = new File([blob], fileName, { type: blob.type });\n                            if (navigator.canShare({ files: [file] })) {\n                                await navigator.share({ files: [file], title: fileName });\n                                return;\n                            }\n                        } catch {}\n                    }\n                    const topUrl = URL.createObjectURL(blob);\n                    const a = document.createElement('a');\n                    a.href = topUrl;\n                    a.download = fileName;\n                    a.style.display = 'none';\n                    document.body.appendChild(a);\n                    a.click();\n                    a.remove();\n                    if (isIOS) {\n                        setTimeout(() => { try { window.open(topUrl, '_blank'); } catch {} }, 150);\n                    }\n                    setTimeout(() => { try { URL.revokeObjectURL(topUrl); } catch {} }, 60000);\n                } catch {}\n                return;\n            }\n            const tab = tabs.find((item) => item.view.contentWindow === e.source);",
+    'shell mobile download bridge'
   );
 
   await fs.writeFile(path.join(distDir, 'index.html'), shellHtml, 'utf8');
