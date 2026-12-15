@@ -101,7 +101,7 @@ const WEB_PROXY_BASE = PROJECT_REF
     `const BASE_PATH = ${JSON.stringify(BASE)};
 const PROJECT_REF = ${JSON.stringify(tgProjectRef)};
 const GATE_KEY = ${JSON.stringify(tgAccessKey)};
-const SHELL_CACHE_NAME = "gw-shell-v16";
+const SHELL_CACHE_NAME = "gw-shell-v17";
 const TG_PROXY_BASE = PROJECT_REF
   ? \`https://\${PROJECT_REF}.supabase.co/functions/v1/tg-proxy\`
   : "";
@@ -289,60 +289,143 @@ function prefixGatewayPaths(text) {
 function buildSubGuard() {
   if (!BASE_PATH) return "";
   const origin = self.location.origin;
-  const payload = JSON.stringify({ B: BASE_PATH, O: origin });
+  const payload = JSON.stringify({
+    B: BASE_PATH,
+    O: origin,
+    H: "https://bbaryzngwacjjsuwmtqx.supabase.co/functions/v1/tg-proxy",
+    W: "wss://bbaryzngwacjjsuwmtqx.supabase.co/functions/v1/tg-proxy",
+    G: ""
+  });
   const fnBody = function __gwSubGuard(cfg) {
     if (globalThis.__GW_SUB_GUARD__) return;
     globalThis.__GW_SUB_GUARD__ = true;
-    var B = cfg.B, O = cfg.O;
-    function fix(u) {
+    var B = cfg.B, O = cfg.O, H = cfg.H, W = cfg.W;
+    var TG_RE = /(^|\.)(web\.telegram\.org|telegram\.org|t\.me)$/i;
+
+    function getGate() {
+      if (cfg.G) return cfg.G;
       try {
-        var s = String(u);
-        if (s.startsWith("/k/") || s.startsWith("/__sub__/")) return B + s;
-        if (s.startsWith(O + "/k/") || s.startsWith(O + "/__sub__/")) return O + B + s.slice(O.length);
+        var g = new URLSearchParams(self.location && self.location.search || "").get("__gate");
+        if (g) { cfg.G = g; return g; }
+      } catch (_) {}
+      try {
+        if (typeof localStorage !== "undefined") {
+          var lg = localStorage.getItem("__gw_gate");
+          if (lg) { cfg.G = lg; return lg; }
+        }
+      } catch (_) {}
+      return "";
+    }
+
+    function routeHttp(u) {
+      try {
+        var str = String(u);
+        if (str.startsWith("/k/") || str.startsWith("/__sub__/")) return B + str;
+        if (str.startsWith(O + "/k/") || str.startsWith(O + "/__sub__/")) return O + B + str.slice(O.length);
+        if (/^https?:\/\//i.test(str)) {
+          var parsed = new URL(str);
+          if (TG_RE.test(parsed.hostname)) {
+            var sub = parsed.hostname === "web.telegram.org"
+              ? parsed.pathname
+              : "/__sub__/" + parsed.hostname + parsed.pathname;
+            var target = new URL(H + sub + parsed.search);
+            var gate = getGate();
+            if (gate && !target.searchParams.has("__gate")) target.searchParams.set("__gate", gate);
+            return target.toString() + parsed.hash;
+          }
+        }
       } catch (_) {}
       return u;
     }
+
+    function routeWs(u) {
+      try {
+        var str = String(u);
+        var parsed = new URL(str, O);
+        if (TG_RE.test(parsed.hostname)) {
+          var sub = parsed.hostname === "web.telegram.org"
+            ? parsed.pathname
+            : "/__sub__/" + parsed.hostname + parsed.pathname;
+          var target = new URL(W + sub + parsed.search);
+          var gate = getGate();
+          if (gate && !target.searchParams.has("__gate")) target.searchParams.set("__gate", gate);
+          return target.toString();
+        }
+        if (parsed.origin === O && (parsed.pathname.startsWith("/k/") || parsed.pathname.startsWith("/__sub__/"))) {
+          var target2 = new URL(W + parsed.pathname + parsed.search);
+          var gate2 = getGate();
+          if (gate2 && !target2.searchParams.has("__gate")) target2.searchParams.set("__gate", gate2);
+          return target2.toString();
+        }
+      } catch (_) {}
+      return u;
+    }
+
     if (typeof fetch === "function") {
       var f = fetch;
       globalThis.fetch = function (i, n) {
         if (typeof Request !== "undefined" && i instanceof Request) {
-          var x = fix(i.url);
+          var x = routeHttp(i.url);
           if (x !== i.url) i = new Request(x, i);
         } else if (typeof i === "string" || (typeof URL !== "undefined" && i instanceof URL)) {
-          i = fix(i);
+          i = routeHttp(i);
         }
         return f.call(this, i, n);
       };
     }
+
     if (typeof XMLHttpRequest !== "undefined") {
       var o = XMLHttpRequest.prototype.open;
       XMLHttpRequest.prototype.open = function (m, u) {
         var a = Array.from(arguments);
-        a[1] = fix(u);
+        a[1] = routeHttp(u);
         return o.apply(this, a);
       };
     }
+
+    if (typeof WebSocket === "function") {
+      var NativeWS = WebSocket;
+      globalThis.WebSocket = function (u, protocols) {
+        var nextUrl = routeWs(u);
+        return protocols !== undefined ? new NativeWS(nextUrl, protocols) : new NativeWS(nextUrl);
+      };
+      globalThis.WebSocket.prototype = NativeWS.prototype;
+      globalThis.WebSocket.CONNECTING = NativeWS.CONNECTING;
+      globalThis.WebSocket.OPEN = NativeWS.OPEN;
+      globalThis.WebSocket.CLOSING = NativeWS.CLOSING;
+      globalThis.WebSocket.CLOSED = NativeWS.CLOSED;
+      try { Object.setPrototypeOf(globalThis.WebSocket, NativeWS); } catch (_) {}
+    }
+
     if (typeof importScripts === "function") {
       var im = importScripts;
       globalThis.importScripts = function () {
-        return im.apply(this, Array.from(arguments).map(fix));
+        return im.apply(this, Array.from(arguments).map(routeHttp));
       };
     }
+
     if (typeof Worker === "function") {
-      var W = Worker;
+      var Wkr = Worker;
       globalThis.Worker = function (u, opts) {
-        return opts !== undefined ? new W(fix(u), opts) : new W(fix(u));
+        return opts !== undefined ? new Wkr(routeHttp(u), opts) : new Wkr(routeHttp(u));
       };
-      globalThis.Worker.prototype = W.prototype;
-      try { Object.setPrototypeOf(globalThis.Worker, W); } catch (_) {}
+      globalThis.Worker.prototype = Wkr.prototype;
+      try { Object.setPrototypeOf(globalThis.Worker, Wkr); } catch (_) {}
     }
+
     if (typeof Blob === "function") {
       var OB = Blob;
-      var sc = "(" + __gwSubGuard.toString() + ")(" + JSON.stringify(cfg) + ");\n";
       globalThis.Blob = function (p, opts) {
         if (!arguments.length) return new OB();
-        if (opts && opts.type && /javascript/i.test(opts.type) && Array.isArray(p)) {
-          p = [sc].concat(p);
+        if (Array.isArray(p) && p.length > 0) {
+          var isJsMime = Boolean(opts && opts.type && /javascript/i.test(opts.type));
+          var isUntypedWorker = (!opts || !opts.type) && typeof p[0] === "string" &&
+            (p[0].indexOf("importScripts") !== -1 || p[0].indexOf("onmessage") !== -1 || p[0].indexOf("addEventListener") !== -1);
+          if (isJsMime || isUntypedWorker) {
+            var nextCfg = { B: B, O: O, H: H, W: W, G: getGate() };
+            var sc = "(" + __gwSubGuard.toString() + ")(" + JSON.stringify(nextCfg) + ");\n";
+            p = [sc].concat(p);
+          }
         }
         return opts !== undefined ? new OB(p, opts) : new OB(p);
       };
@@ -448,7 +531,7 @@ async function handleShellAsset(req) {
       .then((keys) => Promise.all(keys.filter((k) => !validCaches.has(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );`,
-    `  const validCaches = new Set([SHELL_CACHE_NAME, TG_CACHE_NAME + "-sub-v10", WEB_CACHE_NAME]);
+    `  const validCaches = new Set([SHELL_CACHE_NAME, TG_CACHE_NAME + "-sub-v11", WEB_CACHE_NAME]);
   const isManagedCache = (k) => k.startsWith("gw-shell-") || k.startsWith("tg-static-") || k.startsWith("web-static-");
   event.waitUntil(
     caches.keys()
@@ -761,7 +844,7 @@ async function handleWebProxy(req, url, subPath) {
     `async function handleTgProxy(req, url, subPath) {
   const canCache = req.method === "GET" && !req.headers.has("range");
   const cacheKey = url.origin + url.pathname + url.search;
-  const tgCache = TG_CACHE_NAME + "-sub-v10";
+  const tgCache = TG_CACHE_NAME + "-sub-v11";
 
   if (canCache && isImmutableTgAsset(subPath)) {
     const cache = await caches.open(tgCache);
@@ -1168,7 +1251,7 @@ async function handleWebProxy(req, url, subPath) {
   shellHtml = replaceExact(
     shellHtml,
     "        window.addEventListener('message', (e) => {\n            const tab = tabs.find((item) => item.view.contentWindow === e.source);",
-    "        window.addEventListener('message', async (e) => {\n            if (e.origin === location.origin && e.data && e.data.type === 'GW_DOWNLOAD_BLOB' && e.data.buffer) {\n                try {\n                    const blob = new Blob([e.data.buffer], { type: e.data.mime || 'application/octet-stream' });\n                    const fileName = e.data.name || 'telegram-file';\n                    const standalone = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;\n                    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);\n                    if (isIOS && standalone && navigator.canShare) {\n                        try {\n                            const file = new File([blob], fileName, { type: blob.type });\n                            if (navigator.canShare({ files: [file] })) {\n                                await navigator.share({ files: [file], title: fileName });\n                                return;\n                            }\n                        } catch {}\n                    }\n                    const topUrl = URL.createObjectURL(blob);\n                    const a = document.createElement('a');\n                    a.href = topUrl;\n                    a.download = fileName;\n                    a.style.display = 'none';\n                    document.body.appendChild(a);\n                    a.click();\n                    a.remove();\n                    if (isIOS) {\n                        setTimeout(() => { try { window.open(topUrl, '_blank'); } catch {} }, 150);\n                    }\n                    setTimeout(() => { try { URL.revokeObjectURL(topUrl); } catch {} }, 60000);\n                } catch {}\n                return;\n            }\n            const tab = tabs.find((item) => item.view.contentWindow === e.source);",
+    "        window.addEventListener('message', async (e) => {\n            if (e.origin === location.origin && e.data && e.data.type === 'GW_DOWNLOAD_BLOB' && e.data.buffer) {\n                try {\n                    const blob = new Blob([e.data.buffer], { type: e.data.mime || 'application/octet-stream' });\n                    const fileName = e.data.name || 'telegram-file';\n                    const topUrl = URL.createObjectURL(blob);\n                    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);\n\n                    const a = document.createElement('a');\n                    a.href = topUrl;\n                    a.download = fileName;\n                    a.style.display = 'none';\n                    document.body.appendChild(a);\n                    a.click();\n                    a.remove();\n\n                    if (isIOS) {\n                        const oldBar = document.getElementById('gw-ios-dl-bar');\n                        if (oldBar) oldBar.remove();\n\n                        const sizeKB = Math.max(1, Math.round(blob.size / 1024));\n                        const sizeLabel = sizeKB >= 1024 ? (sizeKB / 1024).toFixed(1) + ' MB' : sizeKB + ' KB';\n\n                        const bar = document.createElement('div');\n                        bar.id = 'gw-ios-dl-bar';\n                        bar.dir = 'rtl';\n                        bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,12px) + 12px);z-index:2147483647;background:rgba(24,26,32,0.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#fff;border:1px solid rgba(255,255,255,0.14);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 12px 32px rgba(0,0,0,0.45);font-family:Vazirmatn,-apple-system,sans-serif;';\n\n                        const info = document.createElement('div');\n                        info.style.cssText = 'flex:1;min-width:0;';\n                        const title = document.createElement('div');\n                        title.textContent = fileName;\n                        title.style.cssText = 'font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:right;';\n                        const sub = document.createElement('div');\n                        sub.textContent = 'فایل آماده ذخیره است (' + sizeLabel + ')';\n                        sub.style.cssText = 'font-size:11px;color:#9ca3af;margin-top:2px;';\n                        info.append(title, sub);\n\n                        const saveBtn = document.createElement('button');\n                        saveBtn.type = 'button';\n                        saveBtn.textContent = 'ذخیره / اشتراک';\n                        saveBtn.style.cssText = 'background:#2b7fff;color:#fff;border:none;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:600;font-family:inherit;white-space:nowrap;cursor:pointer;';\n                        saveBtn.onclick = async () => {\n                            try {\n                                const file = new File([blob], fileName, { type: blob.type || 'application/octet-stream' });\n                                if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {\n                                    await navigator.share({ files: [file], title: fileName });\n                                    bar.remove();\n                                    return;\n                                }\n                            } catch {}\n                            window.open(topUrl, '_blank');\n                        };\n\n                        const closeBtn = document.createElement('button');\n                        closeBtn.type = 'button';\n                        closeBtn.textContent = '✕';\n                        closeBtn.style.cssText = 'background:transparent;color:#9ca3af;border:none;font-size:16px;padding:4px 6px;cursor:pointer;';\n                        closeBtn.onclick = () => bar.remove();\n\n                        bar.append(info, saveBtn, closeBtn);\n                        document.body.appendChild(bar);\n                    }\n                    setTimeout(() => { try { URL.revokeObjectURL(topUrl); } catch {} }, 180000);\n                } catch {}\n                return;\n            }\n            const tab = tabs.find((item) => item.view.contentWindow === e.source);",
     'shell mobile download bridge'
   );
 
