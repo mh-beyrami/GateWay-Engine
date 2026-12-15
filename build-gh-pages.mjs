@@ -101,7 +101,7 @@ const WEB_PROXY_BASE = PROJECT_REF
     `const BASE_PATH = ${JSON.stringify(BASE)};
 const PROJECT_REF = ${JSON.stringify(tgProjectRef)};
 const GATE_KEY = ${JSON.stringify(tgAccessKey)};
-const SHELL_CACHE_NAME = "gw-shell-v25";
+const SHELL_CACHE_NAME = "gw-shell-v26";
 const TG_PROXY_BASE = PROJECT_REF
   ? \`https://\${PROJECT_REF}.supabase.co/functions/v1/tg-proxy\`
   : "";
@@ -393,10 +393,6 @@ function buildSubGuard() {
         return protocols !== undefined ? new NativeWS(nextUrl, protocols) : new NativeWS(nextUrl);
       };
       globalThis.WebSocket.prototype = NativeWS.prototype;
-      globalThis.WebSocket.CONNECTING = NativeWS.CONNECTING;
-      globalThis.WebSocket.OPEN = NativeWS.OPEN;
-      globalThis.WebSocket.CLOSING = NativeWS.CLOSING;
-      globalThis.WebSocket.CLOSED = NativeWS.CLOSED;
       try { Object.setPrototypeOf(globalThis.WebSocket, NativeWS); } catch (_) {}
     }
 
@@ -534,7 +530,7 @@ async function handleShellAsset(req) {
       .then((keys) => Promise.all(keys.filter((k) => !validCaches.has(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );`,
-    `  const validCaches = new Set([SHELL_CACHE_NAME, TG_CACHE_NAME + "-sub-v19", WEB_CACHE_NAME]);
+    `  const validCaches = new Set([SHELL_CACHE_NAME, TG_CACHE_NAME + "-sub-v20", WEB_CACHE_NAME]);
   const isManagedCache = (k) => k.startsWith("gw-shell-") || k.startsWith("tg-static-") || k.startsWith("web-static-");
   event.waitUntil(
     caches.keys()
@@ -795,7 +791,7 @@ async function handleWebProxy(req, url, subPath) {
     `  let body = upstream.status === 204 || upstream.status === 304 ? null : upstream.body;
   const responseType = (headers.get("content-type") || "").toLowerCase();
   if (BASE_PATH && body && /javascript|ecmascript/.test(responseType)) {
-    body = buildSubGuard() + "\\n" + prefixTgPaths(await new Response(body).text());
+    body = buildSubGuard() + "\\n" + await new Response(body).text();
   } else if (
     body &&
     responseType.includes("text/html") &&
@@ -847,7 +843,7 @@ async function handleWebProxy(req, url, subPath) {
     `async function handleTgProxy(req, url, subPath) {
   const canCache = req.method === "GET" && !req.headers.has("range");
   const cacheKey = url.origin + url.pathname + url.search;
-  const tgCache = TG_CACHE_NAME + "-sub-v19";
+  const tgCache = TG_CACHE_NAME + "-sub-v20";
 
   if (canCache && isImmutableTgAsset(subPath)) {
     const cache = await caches.open(tgCache);
