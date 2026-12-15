@@ -101,7 +101,7 @@ const WEB_PROXY_BASE = PROJECT_REF
     `const BASE_PATH = ${JSON.stringify(BASE)};
 const PROJECT_REF = ${JSON.stringify(tgProjectRef)};
 const GATE_KEY = ${JSON.stringify(tgAccessKey)};
-const SHELL_CACHE_NAME = "gw-shell-v21";
+const SHELL_CACHE_NAME = "gw-shell-v22";
 const TG_PROXY_BASE = PROJECT_REF
   ? \`https://\${PROJECT_REF}.supabase.co/functions/v1/tg-proxy\`
   : "";
@@ -288,107 +288,18 @@ function prefixGatewayPaths(text) {
 
 function buildSubGuard() {
   if (!BASE_PATH) return "";
-  const cfg = {
-    B: BASE_PATH,
-    O: self.location.origin,
-    H: "https://bbaryzngwacjjsuwmtqx.supabase.co/functions/v1/tg-proxy",
-    W: "wss://bbaryzngwacjjsuwmtqx.supabase.co/functions/v1/tg-proxy",
-    G: ""
-  };
-  function gwSubGuardTemplate(cfg) {
+  const cfg = { B: BASE_PATH, O: self.location.origin };
+  function fastCleanGuard(cfg) {
   if (globalThis.__GW_SUB_GUARD__) return;
   globalThis.__GW_SUB_GUARD__ = true;
-  var B = cfg.B, O = cfg.O, H = cfg.H, W = cfg.W;
-  var TG_RE = new RegExp("(^|\\.)(web\\.telegram\\.org|telegram\\.org|t\\.me)$", "i");
-  var HTTP_RE = new RegExp("^https?://", "i");
-  var APIW_RE = new RegExp("/apiw\\d*", "i");
-  var HEAVY_RE = new RegExp("\\.(mp4|webm|mkv|mov|zip|rar|7z|pdf|apk|exe|bin)$", "i");
+  var B = cfg.B, O = cfg.O;
   var JS_RE = new RegExp("javascript", "i");
 
-  function getGate() {
-    if (cfg.G) return cfg.G;
-    try {
-      var g = new URLSearchParams((self.location && self.location.search) || "").get("__gate");
-      if (g) { cfg.G = g; return g; }
-    } catch (_) {}
-    try {
-      if (typeof localStorage !== "undefined") {
-        var lg = localStorage.getItem("__gw_gate");
-        if (lg) { cfg.G = lg; return lg; }
-      }
-    } catch (_) {}
-    return "";
-  }
-  getGate();
-
-  function toDirectProxy(subPath, search, hash) {
-    var target = new URL(H + subPath + (search || ""));
-    var gate = getGate();
-    if (gate && !target.searchParams.has("__gate")) {
-      target.searchParams.set("__gate", gate);
-    }
-    return target.toString() + (hash || "");
-  }
-
-  function isStaticAsset(pathname) {
-    return pathname.indexOf("/k/") === 0 && !APIW_RE.test(pathname) && !HEAVY_RE.test(pathname);
-  }
-
-  function routeHttp(u) {
+  function fix(u) {
     try {
       var str = String(u);
-      var gate = getGate();
-      if (str.indexOf("/k/") === 0 || str.indexOf("/__sub__/") === 0) {
-        var relUrl = new URL(str, O);
-        if (gate && !isStaticAsset(relUrl.pathname)) {
-          return toDirectProxy(relUrl.pathname, relUrl.search, relUrl.hash);
-        }
-        return O + B + str;
-      }
-      if (str.indexOf(O + "/k/") === 0 || str.indexOf(O + "/__sub__/") === 0) {
-        var stripped = str.slice(O.length);
-        var sameUrl = new URL(stripped, O);
-        if (gate && !isStaticAsset(sameUrl.pathname)) {
-          return toDirectProxy(sameUrl.pathname, sameUrl.search, sameUrl.hash);
-        }
-        return O + B + stripped;
-      }
-      if (HTTP_RE.test(str)) {
-        var parsed = new URL(str);
-        if (TG_RE.test(parsed.hostname)) {
-          var sub = parsed.hostname === "web.telegram.org"
-            ? parsed.pathname
-            : "/__sub__/" + parsed.hostname + parsed.pathname;
-          if (gate && !isStaticAsset(sub)) {
-            return toDirectProxy(sub, parsed.search, parsed.hash);
-          }
-          return O + B + sub + parsed.search + parsed.hash;
-        }
-      }
-    } catch (_) {}
-    return u;
-  }
-
-  function routeWs(u) {
-    try {
-      var str = String(u);
-      var parsed = new URL(str, O);
-      if (TG_RE.test(parsed.hostname)) {
-        var sub = parsed.hostname === "web.telegram.org"
-          ? parsed.pathname
-          : "/__sub__/" + parsed.hostname + parsed.pathname;
-        var target = new URL(W + sub + parsed.search);
-        var gate = getGate();
-        if (gate && !target.searchParams.has("__gate")) target.searchParams.set("__gate", gate);
-        return target.toString();
-      }
-      if (parsed.origin === O && (parsed.pathname.indexOf("/k/") === 0 || parsed.pathname.indexOf("/__sub__/") === 0 || parsed.pathname.indexOf("/apiws") !== -1)) {
-        var cleanPath = parsed.pathname.indexOf(B + "/") === 0 ? parsed.pathname.slice(B.length) : parsed.pathname;
-        var target2 = new URL(W + cleanPath + parsed.search);
-        var gate2 = getGate();
-        if (gate2 && !target2.searchParams.has("__gate")) target2.searchParams.set("__gate", gate2);
-        return target2.toString();
-      }
+      if (str.indexOf("/k/") === 0 || str.indexOf("/__sub__/") === 0) return B + str;
+      if (str.indexOf(O + "/k/") === 0 || str.indexOf(O + "/__sub__/") === 0) return O + B + str.slice(O.length);
     } catch (_) {}
     return u;
   }
@@ -397,10 +308,10 @@ function buildSubGuard() {
     var f = fetch;
     globalThis.fetch = function (i, n) {
       if (typeof Request !== "undefined" && i instanceof Request) {
-        var x = routeHttp(i.url);
+        var x = fix(i.url);
         if (x !== i.url) i = new Request(x, i);
       } else if (typeof i === "string" || (typeof URL !== "undefined" && i instanceof URL)) {
-        i = routeHttp(i);
+        i = fix(i);
       }
       return f.call(this, i, n);
     };
@@ -410,36 +321,22 @@ function buildSubGuard() {
     var o = XMLHttpRequest.prototype.open;
     XMLHttpRequest.prototype.open = function (m, u) {
       var a = Array.from(arguments);
-      a[1] = routeHttp(u);
+      a[1] = fix(u);
       return o.apply(this, a);
     };
-  }
-
-  if (typeof WebSocket === "function") {
-    var NativeWS = WebSocket;
-    globalThis.WebSocket = function (u, protocols) {
-      var nextUrl = routeWs(u);
-      return protocols !== undefined ? new NativeWS(nextUrl, protocols) : new NativeWS(nextUrl);
-    };
-    globalThis.WebSocket.prototype = NativeWS.prototype;
-    globalThis.WebSocket.CONNECTING = NativeWS.CONNECTING;
-    globalThis.WebSocket.OPEN = NativeWS.OPEN;
-    globalThis.WebSocket.CLOSING = NativeWS.CLOSING;
-    globalThis.WebSocket.CLOSED = NativeWS.CLOSED;
-    try { Object.setPrototypeOf(globalThis.WebSocket, NativeWS); } catch (_) {}
   }
 
   if (typeof importScripts === "function") {
     var im = importScripts;
     globalThis.importScripts = function () {
-      return im.apply(this, Array.from(arguments).map(routeHttp));
+      return im.apply(this, Array.from(arguments).map(fix));
     };
   }
 
   if (typeof Worker === "function") {
     var Wkr = Worker;
     globalThis.Worker = function (u, opts) {
-      return opts !== undefined ? new Wkr(routeHttp(u), opts) : new Wkr(routeHttp(u));
+      return opts !== undefined ? new Wkr(fix(u), opts) : new Wkr(fix(u));
     };
     globalThis.Worker.prototype = Wkr.prototype;
     try { Object.setPrototypeOf(globalThis.Worker, Wkr); } catch (_) {}
@@ -447,17 +344,11 @@ function buildSubGuard() {
 
   if (typeof Blob === "function") {
     var OB = Blob;
+    var sc = "(" + fastCleanGuard.toString() + ")(" + JSON.stringify(cfg) + ");" + String.fromCharCode(10);
     globalThis.Blob = function (p, opts) {
       if (!arguments.length) return new OB();
-      if (Array.isArray(p) && p.length > 0) {
-        var isJsMime = Boolean(opts && opts.type && JS_RE.test(opts.type));
-        var isUntypedWorker = (!opts || !opts.type) && typeof p[0] === "string" &&
-          (p[0].indexOf("importScripts") !== -1 || p[0].indexOf("onmessage") !== -1 || p[0].indexOf("addEventListener") !== -1);
-        if (isJsMime || isUntypedWorker) {
-          var nextCfg = { B: B, O: O, H: H, W: W, G: getGate() };
-          var sc = "(" + gwSubGuardTemplate.toString() + ")(" + JSON.stringify(nextCfg) + ");" + String.fromCharCode(10);
-          p = [sc].concat(p);
-        }
+      if (opts && opts.type && JS_RE.test(opts.type) && Array.isArray(p)) {
+        p = [sc].concat(p);
       }
       return opts !== undefined ? new OB(p, opts) : new OB(p);
     };
@@ -465,7 +356,7 @@ function buildSubGuard() {
     try { Object.setPrototypeOf(globalThis.Blob, OB); } catch (_) {}
   }
 }
-  return "(" + gwSubGuardTemplate.toString() + ")(" + JSON.stringify(cfg) + ");";
+  return "(" + fastCleanGuard.toString() + ")(" + JSON.stringify(cfg) + ");";
 }
 
 function prefixTgPaths(text) {
@@ -563,7 +454,7 @@ async function handleShellAsset(req) {
       .then((keys) => Promise.all(keys.filter((k) => !validCaches.has(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );`,
-    `  const validCaches = new Set([SHELL_CACHE_NAME, TG_CACHE_NAME + "-sub-v15", WEB_CACHE_NAME]);
+    `  const validCaches = new Set([SHELL_CACHE_NAME, TG_CACHE_NAME + "-sub-v16", WEB_CACHE_NAME]);
   const isManagedCache = (k) => k.startsWith("gw-shell-") || k.startsWith("tg-static-") || k.startsWith("web-static-");
   event.waitUntil(
     caches.keys()
@@ -876,7 +767,7 @@ async function handleWebProxy(req, url, subPath) {
     `async function handleTgProxy(req, url, subPath) {
   const canCache = req.method === "GET" && !req.headers.has("range");
   const cacheKey = url.origin + url.pathname + url.search;
-  const tgCache = TG_CACHE_NAME + "-sub-v15";
+  const tgCache = TG_CACHE_NAME + "-sub-v16";
 
   if (canCache && isImmutableTgAsset(subPath)) {
     const cache = await caches.open(tgCache);
