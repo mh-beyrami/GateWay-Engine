@@ -289,7 +289,68 @@ function prefixGatewayPaths(text) {
 function buildSubGuard() {
   if (!BASE_PATH) return "";
   const origin = self.location.origin;
-  return `(function __gwSubGuard(){if(globalThis.__GW_SUB_GUARD__)return;globalThis.__GW_SUB_GUARD__=true;const B=${JSON.stringify(BASE_PATH)},O=${JSON.stringify(origin)};function fix(u){try{const s=String(u);if(s.startsWith("/k/")||s.startsWith("/__sub__/"))return B+s;if(s.startsWith(O+"/k/")||s.startsWith(O+"/__sub__/"))return O+B+s.slice(O.length);}catch(_){}return u;}if(typeof fetch==="function"){const f=fetch;globalThis.fetch=function(i,n){if(typeof Request!=="undefined"&&i instanceof Request){const x=fix(i.url);if(x!==i.url)i=new Request(x,i);}else if(typeof i==="string"||(typeof URL!=="undefined"&&i instanceof URL)){i=fix(i);}return f.call(this,i,n);};}if(typeof XMLHttpRequest!=="undefined"){const o=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){const a=Array.from(arguments);a[1]=fix(u);return o.apply(this,a);};}if(typeof importScripts==="function"){const im=importScripts;globalThis.importScripts=function(){return im.apply(this,Array.from(arguments).map(fix));};}if(typeof Worker==="function"){const W=Worker;globalThis.Worker=function(u,o){return o!==undefined?new W(fix(u),o):new W(fix(u));};globalThis.Worker.prototype=W.prototype;try{Object.setPrototypeOf(globalThis.Worker,W);}catch(_){}}if(typeof Blob==="function"){const OB=Blob,sc="("+__gwSubGuard.toString()+")();\\n";globalThis.Blob=function(p,o){if(!arguments.length)return new OB();if(o&&o.type&&/javascript/i.test(o.type)&&Array.isArray(p))p=[sc,...p];return o!==undefined?new OB(p,o):new OB(p);};globalThis.Blob.prototype=OB.prototype;try{Object.setPrototypeOf(globalThis.Blob,OB);}catch(_){}}})();`;
+  const payload = JSON.stringify({ B: BASE_PATH, O: origin });
+  const fnBody = function __gwSubGuard(cfg) {
+    if (globalThis.__GW_SUB_GUARD__) return;
+    globalThis.__GW_SUB_GUARD__ = true;
+    var B = cfg.B, O = cfg.O;
+    function fix(u) {
+      try {
+        var s = String(u);
+        if (s.startsWith("/k/") || s.startsWith("/__sub__/")) return B + s;
+        if (s.startsWith(O + "/k/") || s.startsWith(O + "/__sub__/")) return O + B + s.slice(O.length);
+      } catch (_) {}
+      return u;
+    }
+    if (typeof fetch === "function") {
+      var f = fetch;
+      globalThis.fetch = function (i, n) {
+        if (typeof Request !== "undefined" && i instanceof Request) {
+          var x = fix(i.url);
+          if (x !== i.url) i = new Request(x, i);
+        } else if (typeof i === "string" || (typeof URL !== "undefined" && i instanceof URL)) {
+          i = fix(i);
+        }
+        return f.call(this, i, n);
+      };
+    }
+    if (typeof XMLHttpRequest !== "undefined") {
+      var o = XMLHttpRequest.prototype.open;
+      XMLHttpRequest.prototype.open = function (m, u) {
+        var a = Array.from(arguments);
+        a[1] = fix(u);
+        return o.apply(this, a);
+      };
+    }
+    if (typeof importScripts === "function") {
+      var im = importScripts;
+      globalThis.importScripts = function () {
+        return im.apply(this, Array.from(arguments).map(fix));
+      };
+    }
+    if (typeof Worker === "function") {
+      var W = Worker;
+      globalThis.Worker = function (u, opts) {
+        return opts !== undefined ? new W(fix(u), opts) : new W(fix(u));
+      };
+      globalThis.Worker.prototype = W.prototype;
+      try { Object.setPrototypeOf(globalThis.Worker, W); } catch (_) {}
+    }
+    if (typeof Blob === "function") {
+      var OB = Blob;
+      var sc = "(" + __gwSubGuard.toString() + ")(" + JSON.stringify(cfg) + ");\n";
+      globalThis.Blob = function (p, opts) {
+        if (!arguments.length) return new OB();
+        if (opts && opts.type && /javascript/i.test(opts.type) && Array.isArray(p)) {
+          p = [sc].concat(p);
+        }
+        return opts !== undefined ? new OB(p, opts) : new OB(p);
+      };
+      globalThis.Blob.prototype = OB.prototype;
+      try { Object.setPrototypeOf(globalThis.Blob, OB); } catch (_) {}
+    }
+  }.toString();
+  return "(" + fnBody + ")(" + payload + ");";
 }
 
 function prefixTgPaths(text) {
