@@ -101,7 +101,7 @@ const WEB_PROXY_BASE = PROJECT_REF
     `const BASE_PATH = ${JSON.stringify(BASE)};
 const PROJECT_REF = ${JSON.stringify(tgProjectRef)};
 const GATE_KEY = ${JSON.stringify(tgAccessKey)};
-const SHELL_CACHE_NAME = "gw-shell-v22";
+const SHELL_CACHE_NAME = "gw-shell-v23";
 const TG_PROXY_BASE = PROJECT_REF
   ? \`https://\${PROJECT_REF}.supabase.co/functions/v1/tg-proxy\`
   : "";
@@ -454,7 +454,7 @@ async function handleShellAsset(req) {
       .then((keys) => Promise.all(keys.filter((k) => !validCaches.has(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );`,
-    `  const validCaches = new Set([SHELL_CACHE_NAME, TG_CACHE_NAME + "-sub-v16", WEB_CACHE_NAME]);
+    `  const validCaches = new Set([SHELL_CACHE_NAME, TG_CACHE_NAME + "-sub-v17", WEB_CACHE_NAME]);
   const isManagedCache = (k) => k.startsWith("gw-shell-") || k.startsWith("tg-static-") || k.startsWith("web-static-");
   event.waitUntil(
     caches.keys()
@@ -767,7 +767,7 @@ async function handleWebProxy(req, url, subPath) {
     `async function handleTgProxy(req, url, subPath) {
   const canCache = req.method === "GET" && !req.headers.has("range");
   const cacheKey = url.origin + url.pathname + url.search;
-  const tgCache = TG_CACHE_NAME + "-sub-v16";
+  const tgCache = TG_CACHE_NAME + "-sub-v17";
 
   if (canCache && isImmutableTgAsset(subPath)) {
     const cache = await caches.open(tgCache);
