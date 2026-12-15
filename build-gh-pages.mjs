@@ -101,7 +101,7 @@ const WEB_PROXY_BASE = PROJECT_REF
     `const BASE_PATH = ${JSON.stringify(BASE)};
 const PROJECT_REF = ${JSON.stringify(tgProjectRef)};
 const GATE_KEY = ${JSON.stringify(tgAccessKey)};
-const SHELL_CACHE_NAME = "gw-shell-v26";
+const SHELL_CACHE_NAME = "gw-shell-v27";
 const TG_PROXY_BASE = PROJECT_REF
   ? \`https://\${PROJECT_REF}.supabase.co/functions/v1/tg-proxy\`
   : "";
@@ -351,14 +351,13 @@ function buildSubGuard() {
         if (W && str.indexOf(W) === 0) return attachGate(str);
         var parsed = new URL(str, O);
         if (TG_RE.test(parsed.hostname) && W) {
-          var sub = parsed.hostname === "web.telegram.org"
-            ? parsed.pathname
-            : "/__sub__/" + parsed.hostname + parsed.pathname;
-          return attachGate(W + sub + parsed.search);
+          return attachGate(W + "/__ws__/" + parsed.hostname + parsed.pathname + parsed.search);
         }
-        if (W && parsed.origin === O && (parsed.pathname.indexOf("/k/") === 0 || parsed.pathname.indexOf("/__sub__/") === 0 || parsed.pathname.indexOf("/apiws") !== -1)) {
+        if (W && parsed.host === new URL(O).host) {
           var cleanPath = parsed.pathname.indexOf(B + "/") === 0 ? parsed.pathname.slice(B.length) : parsed.pathname;
-          return attachGate(W + cleanPath + parsed.search);
+          if (cleanPath.indexOf("/__ws__/") === 0) return attachGate(W + cleanPath + parsed.search);
+          if (cleanPath.indexOf("/__sub__/") === 0) return attachGate(W + "/__ws__/" + cleanPath.slice(9) + parsed.search);
+          if (cleanPath.indexOf("/apiws") !== -1) return attachGate(W + "/__ws__/web.telegram.org" + cleanPath + parsed.search);
         }
       } catch (_) {}
       return u;
@@ -530,7 +529,7 @@ async function handleShellAsset(req) {
       .then((keys) => Promise.all(keys.filter((k) => !validCaches.has(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );`,
-    `  const validCaches = new Set([SHELL_CACHE_NAME, TG_CACHE_NAME + "-sub-v20", WEB_CACHE_NAME]);
+    `  const validCaches = new Set([SHELL_CACHE_NAME, TG_CACHE_NAME + "-sub-v21", WEB_CACHE_NAME]);
   const isManagedCache = (k) => k.startsWith("gw-shell-") || k.startsWith("tg-static-") || k.startsWith("web-static-");
   event.waitUntil(
     caches.keys()
@@ -843,7 +842,7 @@ async function handleWebProxy(req, url, subPath) {
     `async function handleTgProxy(req, url, subPath) {
   const canCache = req.method === "GET" && !req.headers.has("range");
   const cacheKey = url.origin + url.pathname + url.search;
-  const tgCache = TG_CACHE_NAME + "-sub-v20";
+  const tgCache = TG_CACHE_NAME + "-sub-v21";
 
   if (canCache && isImmutableTgAsset(subPath)) {
     const cache = await caches.open(tgCache);
