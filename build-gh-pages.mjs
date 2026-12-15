@@ -101,7 +101,7 @@ const WEB_PROXY_BASE = PROJECT_REF
     `const BASE_PATH = ${JSON.stringify(BASE)};
 const PROJECT_REF = ${JSON.stringify(tgProjectRef)};
 const GATE_KEY = ${JSON.stringify(tgAccessKey)};
-const SHELL_CACHE_NAME = "gw-shell-v18";
+const SHELL_CACHE_NAME = "gw-shell-v19";
 const TG_PROXY_BASE = PROJECT_REF
   ? \`https://\${PROJECT_REF}.supabase.co/functions/v1/tg-proxy\`
   : "";
@@ -531,7 +531,7 @@ async function handleShellAsset(req) {
       .then((keys) => Promise.all(keys.filter((k) => !validCaches.has(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );`,
-    `  const validCaches = new Set([SHELL_CACHE_NAME, TG_CACHE_NAME + "-sub-v12", WEB_CACHE_NAME]);
+    `  const validCaches = new Set([SHELL_CACHE_NAME, TG_CACHE_NAME + "-sub-v13", WEB_CACHE_NAME]);
   const isManagedCache = (k) => k.startsWith("gw-shell-") || k.startsWith("tg-static-") || k.startsWith("web-static-");
   event.waitUntil(
     caches.keys()
@@ -844,7 +844,7 @@ async function handleWebProxy(req, url, subPath) {
     `async function handleTgProxy(req, url, subPath) {
   const canCache = req.method === "GET" && !req.headers.has("range");
   const cacheKey = url.origin + url.pathname + url.search;
-  const tgCache = TG_CACHE_NAME + "-sub-v12";
+  const tgCache = TG_CACHE_NAME + "-sub-v13";
 
   if (canCache && isImmutableTgAsset(subPath)) {
     const cache = await caches.open(tgCache);
@@ -1253,6 +1253,13 @@ async function handleWebProxy(req, url, subPath) {
     "        window.addEventListener('message', (e) => {\n            const tab = tabs.find((item) => item.view.contentWindow === e.source);",
     "        window.addEventListener('message', (e) => {\n            if (e.origin === location.origin && e.data && e.data.type === 'GW_DOWNLOAD_BLOB' && (e.data.blob || e.data.buffer)) {\n                try {\n                    const blob = e.data.blob instanceof Blob\n                        ? e.data.blob\n                        : new Blob([e.data.buffer], { type: e.data.mime || 'application/octet-stream' });\n                    const fileName = e.data.name || 'telegram-file';\n                    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);\n\n                    if (!isIOS) {\n                        const topUrl = URL.createObjectURL(blob);\n                        const a = document.createElement('a');\n                        a.href = topUrl;\n                        a.download = fileName;\n                        a.style.display = 'none';\n                        document.body.appendChild(a);\n                        a.click();\n                        a.remove();\n                        setTimeout(() => { try { URL.revokeObjectURL(topUrl); } catch {} }, 60000);\n                        return;\n                    }\n\n                    // در iOS هرگز a.click() روی blob اجرا نشود (باعث کرش و ریلود PWA به ماشین‌حساب می‌شود)\n                    const oldBar = document.getElementById('gw-ios-dl-bar');\n                    if (oldBar) oldBar.remove();\n\n                    const sizeKB = Math.max(1, Math.round(blob.size / 1024));\n                    const sizeLabel = sizeKB >= 1024 ? (sizeKB / 1024).toFixed(1) + ' MB' : sizeKB + ' KB';\n\n                    const bar = document.createElement('div');\n                    bar.id = 'gw-ios-dl-bar';\n                    bar.dir = 'rtl';\n                    bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,12px) + 12px);z-index:2147483647;background:rgba(24,26,32,0.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#fff;border:1px solid rgba(255,255,255,0.14);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 12px 32px rgba(0,0,0,0.45);font-family:Vazirmatn,-apple-system,sans-serif;';\n\n                    const info = document.createElement('div');\n                    info.style.cssText = 'flex:1;min-width:0;';\n                    const title = document.createElement('div');\n                    title.textContent = fileName;\n                    title.style.cssText = 'font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:right;';\n                    const sub = document.createElement('div');\n                    sub.textContent = 'فایل آماده ذخیره است (' + sizeLabel + ')';\n                    sub.style.cssText = 'font-size:11px;color:#9ca3af;margin-top:2px;';\n                    info.append(title, sub);\n\n                    const saveBtn = document.createElement('button');\n                    saveBtn.type = 'button';\n                    saveBtn.textContent = 'ذخیره / اشتراک';\n                    saveBtn.style.cssText = 'background:#2b7fff;color:#fff;border:none;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:600;font-family:inherit;white-space:nowrap;cursor:pointer;';\n                    saveBtn.onclick = async () => {\n                        try {\n                            const file = new File([blob], fileName, { type: blob.type || 'application/octet-stream' });\n                            if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {\n                                await navigator.share({ files: [file], title: fileName });\n                                bar.remove();\n                            }\n                        } catch {}\n                    };\n\n                    const closeBtn = document.createElement('button');\n                    closeBtn.type = 'button';\n                    closeBtn.textContent = '✕';\n                    closeBtn.style.cssText = 'background:transparent;color:#9ca3af;border:none;font-size:16px;padding:4px 6px;cursor:pointer;';\n                    closeBtn.onclick = () => bar.remove();\n\n                    bar.append(info, saveBtn, closeBtn);\n                    document.body.appendChild(bar);\n                } catch {}\n                return;\n            }\n            const tab = tabs.find((item) => item.view.contentWindow === e.source);",
     'shell mobile download bridge'
+  );
+
+  shellHtml = replaceExact(
+    shellHtml,
+    "        window.addEventListener('message', (e) => {",
+    "        // سپر تاریخچه پنجره اصلی تا back زدن داخل تلگرام به ماشین‌حساب برنگردد\n        (function installShellHistoryGuard() {\n            try {\n                if (!history.state || !history.state.__gwShellBase) {\n                    history.replaceState({ __gwShellBase: 1 }, '', location.href);\n                    history.pushState({ __gwShellActive: 1 }, '', location.href);\n                }\n                window.addEventListener('popstate', (ev) => {\n                    if (ev.state && ev.state.__gwShellBase) {\n                        history.pushState({ __gwShellActive: 1 }, '', location.href);\n                    }\n                });\n            } catch {}\n        })();\n\n        window.addEventListener('message', (e) => {",
+    'shell top history guard'
   );
 
   await fs.writeFile(path.join(distDir, 'index.html'), shellHtml, 'utf8');
