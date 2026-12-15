@@ -101,7 +101,7 @@ const WEB_PROXY_BASE = PROJECT_REF
     `const BASE_PATH = ${JSON.stringify(BASE)};
 const PROJECT_REF = ${JSON.stringify(tgProjectRef)};
 const GATE_KEY = ${JSON.stringify(tgAccessKey)};
-const SHELL_CACHE_NAME = "gw-shell-v19";
+const SHELL_CACHE_NAME = "gw-shell-v20";
 const TG_PROXY_BASE = PROJECT_REF
   ? \`https://\${PROJECT_REF}.supabase.co/functions/v1/tg-proxy\`
   : "";
@@ -318,18 +318,55 @@ function buildSubGuard() {
     }
     getGate();
 
+    function toDirectProxy(subPath, search, hash) {
+      var target = new URL(H + subPath + (search || ""));
+      var gate = getGate();
+      if (gate && !target.searchParams.has("__gate")) {
+        target.searchParams.set("__gate", gate);
+      }
+      return target.toString() + (hash || "");
+    }
+
+    function isStaticAsset(pathname) {
+      return pathname.indexOf("/k/") === 0 &&
+        !/\/apiw\d*/i.test(pathname) &&
+        !/\.(mp4|webm|mkv|mov|zip|rar|7z|pdf|apk|exe|bin)$/i.test(pathname);
+    }
+
     function routeHttp(u) {
       try {
         var str = String(u);
-        if (str.startsWith("/k/") || str.startsWith("/__sub__/")) return O + B + str;
-        if (str.startsWith(O + "/k/") || str.startsWith(O + "/__sub__/")) return O + B + str.slice(O.length);
+        var gate = getGate();
+
+        // مسیرهای نسبی /k/... یا /__sub__/...
+        if (str.indexOf("/k/") === 0 || str.indexOf("/__sub__/") === 0) {
+          var relUrl = new URL(str, O);
+          if (gate && !isStaticAsset(relUrl.pathname)) {
+            return toDirectProxy(relUrl.pathname, relUrl.search, relUrl.hash);
+          }
+          return O + B + str;
+        }
+
+        // مسیرهای روی دامنه گیت‌هاب‌پیجز
+        if (str.indexOf(O + "/k/") === 0 || str.indexOf(O + "/__sub__/") === 0) {
+          var stripped = str.slice(O.length);
+          var sameUrl = new URL(stripped, O);
+          if (gate && !isStaticAsset(sameUrl.pathname)) {
+            return toDirectProxy(sameUrl.pathname, sameUrl.search, sameUrl.hash);
+          }
+          return O + B + stripped;
+        }
+
+        // درخواست‌های مستقیم به دامنه‌های تلگرام (RPC، آپلود، دانلود مدیا)
         if (/^https?:\/\//i.test(str)) {
           var parsed = new URL(str);
           if (TG_RE.test(parsed.hostname)) {
             var sub = parsed.hostname === "web.telegram.org"
               ? parsed.pathname
               : "/__sub__/" + parsed.hostname + parsed.pathname;
-            // عبور از Service Worker برای کش شدن و تزریق خودکار __gate
+            if (gate && !isStaticAsset(sub)) {
+              return toDirectProxy(sub, parsed.search, parsed.hash);
+            }
             return O + B + sub + parsed.search + parsed.hash;
           }
         }
@@ -350,7 +387,7 @@ function buildSubGuard() {
           if (gate && !target.searchParams.has("__gate")) target.searchParams.set("__gate", gate);
           return target.toString();
         }
-        if (parsed.origin === O && (parsed.pathname.startsWith("/k/") || parsed.pathname.startsWith("/__sub__/") || parsed.pathname.indexOf("/apiws") !== -1)) {
+        if (parsed.origin === O && (parsed.pathname.indexOf("/k/") === 0 || parsed.pathname.indexOf("/__sub__/") === 0 || parsed.pathname.indexOf("/apiws") !== -1)) {
           var cleanPath = parsed.pathname.indexOf(B + "/") === 0 ? parsed.pathname.slice(B.length) : parsed.pathname;
           var target2 = new URL(W + cleanPath + parsed.search);
           var gate2 = getGate();
@@ -531,7 +568,7 @@ async function handleShellAsset(req) {
       .then((keys) => Promise.all(keys.filter((k) => !validCaches.has(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );`,
-    `  const validCaches = new Set([SHELL_CACHE_NAME, TG_CACHE_NAME + "-sub-v13", WEB_CACHE_NAME]);
+    `  const validCaches = new Set([SHELL_CACHE_NAME, TG_CACHE_NAME + "-sub-v14", WEB_CACHE_NAME]);
   const isManagedCache = (k) => k.startsWith("gw-shell-") || k.startsWith("tg-static-") || k.startsWith("web-static-");
   event.waitUntil(
     caches.keys()
@@ -844,7 +881,7 @@ async function handleWebProxy(req, url, subPath) {
     `async function handleTgProxy(req, url, subPath) {
   const canCache = req.method === "GET" && !req.headers.has("range");
   const cacheKey = url.origin + url.pathname + url.search;
-  const tgCache = TG_CACHE_NAME + "-sub-v13";
+  const tgCache = TG_CACHE_NAME + "-sub-v14";
 
   if (canCache && isImmutableTgAsset(subPath)) {
     const cache = await caches.open(tgCache);
@@ -875,6 +912,10 @@ async function handleWebProxy(req, url, subPath) {
     }
   }
 
+  const isHeavyOrRpc = /\/apiw\d*/i.test(subPath) || /\.(mp4|webm|mkv|mov|zip|rar|7z|pdf|apk|exe|bin)$/i.test(subPath);
+  if (isHeavyOrRpc) {
+    return fetchTgFromSupabase(req, url, subPath);
+  }
   if (canCache && subPath.startsWith("/k/") && subPath !== "/k/" && !subPath.endsWith(".html")) {
     const localHit = (await caches.match(req).catch(() => null)) || (await caches.match(subPath).catch(() => null));
     if (localHit) return localHit;
