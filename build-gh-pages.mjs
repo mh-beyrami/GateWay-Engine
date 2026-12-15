@@ -85,6 +85,8 @@ async function build() {
 
   let swCode = await fs.readFile(path.join(rootDir, 'public', 'proxy-sw.js'), 'utf8');
 
+  swCode = 'self.addEventListener("install", () => self.skipWaiting());\n' + swCode;
+
   swCode = replaceExact(
     swCode,
     `const params = new URL(self.location.href).searchParams;
@@ -99,6 +101,7 @@ const WEB_PROXY_BASE = PROJECT_REF
     `const BASE_PATH = ${JSON.stringify(BASE)};
 const PROJECT_REF = ${JSON.stringify(tgProjectRef)};
 const GATE_KEY = ${JSON.stringify(tgAccessKey)};
+const SHELL_CACHE_NAME = "gw-shell-v14";
 const TG_PROXY_BASE = PROJECT_REF
   ? \`https://\${PROJECT_REF}.supabase.co/functions/v1/tg-proxy\`
   : "";
@@ -128,6 +131,153 @@ const WEB_PROXY_BASE = PROJECT_REF
   return pathname;
 }
 
+function buildJsMediaAndWorkerShim() {
+  const baseJson = JSON.stringify(BASE_PATH);
+  return \`<script>(function(){
+    if(window.__GW_MEDIA_SHIM__)return;
+    window.__GW_MEDIA_SHIM__=true;
+    var BASE=\${baseJson};
+    var PREFIX=BASE+"/__p/";
+    var SYS=[PREFIX,BASE+"/__static/",BASE+"/__engine/"];
+
+    function unwrap(v){
+      var s=String(v||"");
+      for(var i=0;i<15;i++){
+        if(s.startsWith(PREFIX)){s=s.slice(PREFIX.length);}
+        else if(s.startsWith("/__p/")){s=s.slice(5);}
+        else{
+          try{
+            var u=new URL(s);
+            if(u.origin!==location.origin)break;
+            if(u.pathname.startsWith(PREFIX))s=u.pathname.slice(PREFIX.length)+u.search+u.hash;
+            else if(u.pathname.startsWith("/__p/"))s=u.pathname.slice(5)+u.search+u.hash;
+            else break;
+          }catch(_){break;}
+        }
+        s=s.replace(/^(https?):\\\\/(?!\\\\/)/i,"$1://");
+      }
+      return s;
+    }
+
+    function pageBase(){
+      var u=unwrap(location.href);
+      return /^https?:\\\\/\\\\//i.test(u)?u:location.href;
+    }
+
+    function proxify(v){
+      if(typeof v!=="string"||!v)return v;
+      var t=v.trim();
+      if(!t||/^(?:data:|blob:|javascript:|mailto:|tel:|#)/i.test(t))return v;
+      if(t.startsWith(PREFIX)||t.startsWith("/__p/"))return PREFIX+unwrap(t);
+      for(var i=0;i<SYS.length;i++){if(t.startsWith(SYS[i]))return t;}
+      try{
+        var pb=pageBase();
+        var abs=t.startsWith("//")?new URL("https:"+t):new URL(unwrap(t),pb);
+        if(abs.origin===location.origin){
+          var p=abs.pathname;
+          for(var j=0;j<SYS.length;j++){if(p.startsWith(SYS[j]))return abs.href;}
+          abs=new URL(p+abs.search+abs.hash,new URL(pb).origin);
+        }
+        if(abs.protocol==="http:"||abs.protocol==="https:")return PREFIX+abs.href;
+      }catch(_){}
+      return v;
+    }
+
+    function hookProp(Proto,prop){
+      if(!Proto)return;
+      var desc=Object.getOwnPropertyDescriptor(Proto,prop);
+      if(!desc||!desc.set||!desc.configurable)return;
+      Object.defineProperty(Proto,prop,{
+        configurable:true,
+        enumerable:desc.enumerable,
+        get:desc.get,
+        set:function(val){return desc.set.call(this,proxify(val));}
+      });
+    }
+
+    hookProp(window.HTMLMediaElement&&HTMLMediaElement.prototype,"src");
+    hookProp(window.HTMLSourceElement&&HTMLSourceElement.prototype,"src");
+    hookProp(window.HTMLImageElement&&HTMLImageElement.prototype,"src");
+    hookProp(window.HTMLScriptElement&&HTMLScriptElement.prototype,"src");
+    hookProp(window.HTMLIFrameElement&&HTMLIFrameElement.prototype,"src");
+    hookProp(window.HTMLLinkElement&&HTMLLinkElement.prototype,"href");
+
+    function fixMediaNode(el){
+      if(!el||el.nodeType!==1)return;
+      var tag=el.tagName;
+      if(tag==="VIDEO"||tag==="AUDIO"||tag==="SOURCE"||tag==="IMG"||tag==="IFRAME"||tag==="SCRIPT"){
+        var raw=el.getAttribute("src");
+        if(raw&&!raw.startsWith(PREFIX)){
+          var next=proxify(raw);
+          if(next&&next!==raw)el.setAttribute("src",next);
+        }
+      }
+      if(tag==="VIDEO"){
+        var poster=el.getAttribute("poster");
+        if(poster&&!poster.startsWith(PREFIX)){
+          var nextP=proxify(poster);
+          if(nextP&&nextP!==poster)el.setAttribute("poster",nextP);
+        }
+      }
+    }
+
+    new MutationObserver(function(muts){
+      for(var i=0;i<muts.length;i++){
+        var m=muts[i];
+        if(m.type==="attributes"){fixMediaNode(m.target);}
+        else if(m.addedNodes){
+          for(var j=0;j<m.addedNodes.length;j++){
+            var n=m.addedNodes[j];
+            if(n.nodeType!==1)continue;
+            fixMediaNode(n);
+            var list=n.querySelectorAll("video,audio,source,img,iframe,script");
+            for(var k=0;k<list.length;k++)fixMediaNode(list[k]);
+          }
+        }
+      }
+    }).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["src","poster"]});
+
+    if(navigator.serviceWorker){
+      try{navigator.serviceWorker.register=function(){return Promise.reject(new Error("Blocked"));};}catch(_){}
+    }
+  })();</script>\`;
+}
+
+function rewriteM3u8Playlist(text, baseUrl) {
+  return text.split(/\\r?\\n/).map((line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return line;
+    if (trimmed.startsWith("#")) {
+      return line
+        .replace(/URI="([^"]+)"/gi, (match, uri) => {
+          if (/^(?:data:|blob:|#)/i.test(uri)) return match;
+          try {
+            const abs = new URL(uri, baseUrl).href;
+            return \`URI="\${self.location.origin}\${BASE_PATH}/__p/\${abs}"\`;
+          } catch {
+            return match;
+          }
+        })
+        .replace(/URI='([^']+)'/gi, (match, uri) => {
+          if (/^(?:data:|blob:|#)/i.test(uri)) return match;
+          try {
+            const abs = new URL(uri, baseUrl).href;
+            return \`URI='\${self.location.origin}\${BASE_PATH}/__p/\${abs}'\`;
+          } catch {
+            return match;
+          }
+        });
+    }
+    if (/^(?:data:|blob:)/i.test(trimmed)) return line;
+    try {
+      const abs = new URL(trimmed, baseUrl).href;
+      return \`\${self.location.origin}\${BASE_PATH}/__p/\${abs}\`;
+    } catch {
+      return line;
+    }
+  }).join("\\n");
+}
+
 function prefixGatewayPaths(text) {
   if (!BASE_PATH) return text;
   const proxiedLen = BASE_PATH.length + 5;
@@ -136,12 +286,19 @@ function prefixGatewayPaths(text) {
     .replace(/\\b(result|parsed\\.pathname)\\.slice\\(5\\)/g, \`$1.slice(\${proxiedLen})\`);
 }
 
+function buildSubGuard() {
+  if (!BASE_PATH) return "";
+  const origin = self.location.origin;
+  return \`(function(){if(globalThis.__GW_SUB_GUARD__)return;globalThis.__GW_SUB_GUARD__=true;const B=\${JSON.stringify(BASE_PATH)},O=\${JSON.stringify(origin)};function fix(u){try{const s=String(u);if(s.startsWith("/k/")||s.startsWith("/__sub__/"))return B+s;if(s.startsWith(O+"/k/")||s.startsWith(O+"/__sub__/"))return O+B+s.slice(O.length);}catch(_){}return u;}if(typeof fetch==="function"){const f=fetch;globalThis.fetch=function(i,n){if(typeof Request!=="undefined"&&i instanceof Request){const x=fix(i.url);if(x!==i.url)i=new Request(x,i);}else if(typeof i==="string"||(typeof URL!=="undefined"&&i instanceof URL)){i=fix(i);}return f.call(this,i,n);};}if(typeof XMLHttpRequest!=="undefined"){const o=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){const a=Array.from(arguments);a[1]=fix(u);return o.apply(this,a);};}if(typeof importScripts==="function"){const im=importScripts;globalThis.importScripts=function(){return im.apply(this,Array.from(arguments).map(fix));};}})();\`;
+}
+
 function prefixTgPaths(text) {
   if (!BASE_PATH) return text;
-  const originSub = self.location.origin + "/__sub__/";
-  const prefixedOriginSub = self.location.origin + BASE_PATH + "/__sub__/";
+  const origin = self.location.origin;
+  const prefixedOrigin = origin + BASE_PATH;
   return text
-    .split(originSub).join(prefixedOriginSub)
+    .split(prefixedOrigin).join(origin)
+    .split(origin).join(prefixedOrigin)
     .replace(/(["'(=\\s])\\/(k|__sub__)\\//g, \`$1\${BASE_PATH}/$2/\`);
 }
 
@@ -158,8 +315,75 @@ function isShellRoute(pathname) {
     p.startsWith("/__browser-home") ||
     p.startsWith("/__tg")
   );
+}
+
+async function handleShellAsset(req) {
+  const cache = await caches.open(SHELL_CACHE_NAME);
+  const cached = await cache.match(req);
+  const networkPromise = fetch(req).then((res) => {
+    if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+    return res;
+  }).catch(() => cached);
+  return cached || networkPromise;
 }`,
     'proxy-sw route helpers'
+  );
+
+  swCode = replaceExact(
+    swCode,
+    `function isImmutableTgAsset(pathname) {
+  if (
+    pathname.startsWith("/k/assets/") ||`,
+    `function isImmutableTgAsset(pathname) {
+  if (
+    (pathname.startsWith("/k/") && /\\.(?:js|mjs|css)$/i.test(pathname)) ||
+    pathname.startsWith("/k/assets/") ||`,
+    "proxy-sw tg js cache"
+  );
+
+  swCode = replaceExact(
+    swCode,
+    `function isCacheableWebAsset(req, rawTarget) {
+  if (
+    req.destination === "script" ||
+    req.destination === "style" ||
+    req.destination === "font" ||
+    req.destination === "image"
+  ) {
+    return true;
+  }
+  try {
+    const u = new URL(rawTarget);
+    return /\\.(?:js|mjs|css|woff2?|ttf|eot|ico|png|jpe?g|webp|svg|gif)(?:\\?|$)/i.test(u.pathname);
+  } catch {
+    return false;
+  }
+}`,
+    `function isCacheableWebAsset(req, rawTarget) {
+  if (
+    req.destination === "script" ||
+    req.destination === "style" ||
+    req.destination === "font" ||
+    req.destination === "image"
+  ) {
+    return true;
+  }
+  try {
+    const u = new URL(rawTarget);
+    if (/\\/(?:_next\\/static|static|assets|build|dist|chunks)\\//i.test(u.pathname)) return true;
+    return /\\.(?:js|mjs|css|woff2?|ttf|eot|ico|png|jpe?g|webp|svg|gif|wasm)(?:\\?|$)/i.test(u.pathname);
+  } catch {
+    return false;
+  }
+}`,
+    'proxy-sw cacheable assets'
+  );
+
+  swCode = replaceExact(
+    swCode,
+    `  const validCaches = new Set([TG_CACHE_NAME, WEB_CACHE_NAME]);`,
+    `  const validCaches = new Set([SHELL_CACHE_NAME, TG_CACHE_NAME + "-sub-v8", WEB_CACHE_NAME]);`,
+    'proxy-sw validCaches'
   );
 
   swCode = replaceExact(
@@ -209,9 +433,15 @@ function isShellRoute(pathname) {
 
   if (url.origin !== self.location.origin) return;
   if (BASE_PATH && url.pathname !== BASE_PATH && !url.pathname.startsWith(BASE_PATH + "/")) return;
-  if (isShellRoute(url.pathname)) return;
 
   const subPath = stripBase(url.pathname);
+
+  if (isShellRoute(url.pathname)) {
+    if (req.method === "GET" && subPath !== "/proxy-sw.js") {
+      event.respondWith(handleShellAsset(req));
+    }
+    return;
+  }
 
   if (subPath === "/__engine/set-target" && req.method === "POST") {
     event.respondWith(handleLocalSetTarget(req));
@@ -250,6 +480,70 @@ function isShellRoute(pathname) {
 
   swCode = replaceExact(
     swCode,
+    `  if (req.referrer) reqHeaders.set("x-proxy-referer", req.referrer);`,
+    `  if (req.referrer) {
+    let refToSend = req.referrer;
+    if (BASE_PATH) {
+      try {
+        const ru = new URL(refToSend);
+        if (ru.origin === self.location.origin && ru.pathname.startsWith(BASE_PATH + "/__p/")) {
+          ru.pathname = ru.pathname.slice(BASE_PATH.length);
+          refToSend = ru.href;
+        }
+      } catch {}
+    }
+    reqHeaders.set("x-proxy-referer", refToSend);
+  }`,
+    'proxy-sw referer normalize'
+  );
+
+  swCode = replaceExact(
+    swCode,
+    `  const range = req.headers.get("range");
+  if (range) reqHeaders.set("range", range);`,
+    `  const range = req.headers.get("range");
+  const isMediaReq = req.destination === "video" || req.destination === "audio";
+  const isPlaylistUrl = /\\.(?:m3u8|mpd)(?:\\?|$)/i.test(rawTarget);
+  if (range) {
+    reqHeaders.set("range", range);
+  } else if (isMediaReq && !isPlaylistUrl && req.method === "GET") {
+    reqHeaders.set("range", "bytes=0-");
+  }`,
+    'proxy-sw range header'
+  );
+
+  swCode = replaceExact(
+    swCode,
+    `  const headers = new Headers();
+  for (const [k, v] of upstream.headers.entries()) {
+    const lk = k.toLowerCase();
+    if (!STRIP_HEADERS.has(lk) && !lk.startsWith("x-proxy-") && lk !== "x-gateway-handled" && lk !== "x-final-url") {
+      headers.set(k, v);
+    }
+  }`,
+    `  const keepLength = upstream.status === 206 || Boolean(range);
+  const headers = new Headers();
+  for (const [k, v] of upstream.headers.entries()) {
+    const lk = k.toLowerCase();
+    if (lk === "content-length" && !keepLength) continue;
+    if (lk !== "content-length" && STRIP_HEADERS.has(lk)) continue;
+    if (!lk.startsWith("x-proxy-") && lk !== "x-gateway-handled" && lk !== "x-final-url") {
+      headers.set(k, v);
+    }
+  }
+  if (upstream.status === 206 && !headers.has("content-length")) {
+    const cr = headers.get("content-range") || "";
+    const m = cr.match(/^bytes\\s+(\\d+)-(\\d+)\\//i);
+    if (m) {
+      const len = Number(m[2]) - Number(m[1]) + 1;
+      if (Number.isFinite(len) && len >= 0) headers.set("content-length", String(len));
+    }
+  }`,
+    'proxy-sw keep range length'
+  );
+
+  swCode = replaceExact(
+    swCode,
     `  return new Response(body, {
     status: upstream.status,
     statusText: upstream.statusText,
@@ -259,9 +553,27 @@ function isShellRoute(pathname) {
 
 async function handleWebProxy(req, url) {
   const rawTarget = (url.pathname.slice("/__p/".length) + url.search).replace(/^(https?):\\/(?!\\/)/i, "$1://");`,
-    `  if (BASE_PATH && body && (ct.includes("text/html") || ct.includes("text/css") || /javascript|ecmascript/.test(ct))) {
-    const text = await new Response(body).text();
-    body = prefixGatewayPaths(text);
+    `  const finalCt = (headers.get("content-type") || "").toLowerCase();
+  if ((upstream.status === 206 || finalCt.startsWith("video/") || finalCt.startsWith("audio/")) && !headers.has("accept-ranges")) {
+    headers.set("accept-ranges", "bytes");
+  }
+  const isM3u8 = ct.includes("mpegurl") || rawTarget.split("?")[0].toLowerCase().endsWith(".m3u8");
+  if (body && isM3u8) {
+    const m3u8Text = await new Response(body).text();
+    body = rewriteM3u8Playlist(m3u8Text, rawTarget);
+    headers.delete("content-length");
+  } else if (BASE_PATH && body && (ct.includes("text/html") || ct.includes("text/css"))) {
+    let text = await new Response(body).text();
+    if (text.includes("/__")) text = prefixGatewayPaths(text);
+    if (ct.includes("text/html")) {
+      const shimTag = buildJsMediaAndWorkerShim();
+      if (/<head\\b[^>]*>/i.test(text)) {
+        text = text.replace(/(<head\\b[^>]*>)/i, "$1\\n" + shimTag);
+      } else {
+        text = shimTag + "\\n" + text;
+      }
+    }
+    body = text;
   }
 
   return new Response(body, {
@@ -273,7 +585,7 @@ async function handleWebProxy(req, url) {
 
 async function handleWebProxy(req, url, subPath) {
   const rawTarget = (subPath.slice("/__p/".length) + url.search).replace(/^(https?):\\/(?!\\/)/i, "$1://");`,
-    'proxy-sw web proxy rewrite'
+    'proxy-sw web proxy streaming'
   );
 
   swCode = replaceExact(
@@ -325,14 +637,15 @@ async function handleWebProxy(req, url, subPath) {
     `  let body = upstream.status === 204 || upstream.status === 304 ? null : upstream.body;
   const responseType = (headers.get("content-type") || "").toLowerCase();
   if (BASE_PATH && body && /javascript|ecmascript/.test(responseType)) {
-    body = prefixTgPaths(await new Response(body).text());
+    body = buildSubGuard() + "\\n" + prefixTgPaths(await new Response(body).text());
   } else if (
     body &&
     responseType.includes("text/html") &&
     (subPath === "/k/" || subPath.endsWith(".html"))
   ) {
     let html = prefixTgPaths(await new Response(body).text());
-    const embeddedFix = \`<script>(function(){try{if(window.top===window.self){location.replace(\${JSON.stringify(BASE_PATH + "/")});return;}`,
+    const guardTag = BASE_PATH ? \`<script>\${buildSubGuard()}</script>\` : "";
+    const embeddedFix = \`\${guardTag}<script>(function(){try{if(window.top===window.self){location.replace(\${JSON.stringify(BASE_PATH + "/")});return;}`,
     'proxy-sw tg html & js fix'
   );
 
@@ -376,9 +689,10 @@ async function handleWebProxy(req, url, subPath) {
     `async function handleTgProxy(req, url, subPath) {
   const canCache = req.method === "GET" && !req.headers.has("range");
   const cacheKey = url.origin + url.pathname + url.search;
+  const tgCache = TG_CACHE_NAME + "-sub-v8";
 
   if (canCache && isImmutableTgAsset(subPath)) {
-    const cache = await caches.open(TG_CACHE_NAME);
+    const cache = await caches.open(tgCache);
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
 
@@ -392,7 +706,7 @@ async function handleWebProxy(req, url, subPath) {
   }
 
   if (canCache && (subPath === "/k/" || subPath.endsWith(".html"))) {
-    const cache = await caches.open(TG_CACHE_NAME);
+    const cache = await caches.open(tgCache);
     try {
       const fresh = await fetchTgFromSupabase(req, url, subPath);
       if (fresh.status === 200) {
@@ -432,6 +746,15 @@ async function handleWebProxy(req, url, subPath) {
   );
 
   let shellHtml = await ejs.renderFile(path.join(rootDir, 'views', 'shell.ejs'), {});
+
+  shellHtml = replaceExact(
+    shellHtml,
+    '<title>GraphCalc</title>',
+    `<title>GraphCalc</title>
+    <link rel="dns-prefetch" href="https://${tgProjectRef}.supabase.co">
+    <link rel="preconnect" href="https://${tgProjectRef}.supabase.co" crossorigin>`,
+    'shell preconnect'
+  );
 
   if (BASE) {
     shellHtml = shellHtml
@@ -486,19 +809,20 @@ async function handleWebProxy(req, url, subPath) {
     `        let swRegisterPromise = null;
         async function ensureProxyServiceWorker(forceUpdate = false) {
             if (!('serviceWorker' in navigator)) return;
+            if (!forceUpdate && navigator.serviceWorker.controller) return;
             if (swRegisterPromise) return swRegisterPromise;
             swRegisterPromise = (async () => {
                 try {
                     const swUrl = BASE_PATH + '/proxy-sw.js';
                     const reg = await navigator.serviceWorker.register(swUrl, { scope: BASE_PATH + '/', updateViaCache: 'none' });
-                    if (forceUpdate || reg.waiting || reg.installing) {
-                        await Promise.race([reg.update(), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
+                    if (forceUpdate) {
+                        await Promise.race([reg.update(), new Promise((r) => setTimeout(r, 800))]).catch(() => {});
                     }
                     const sw = reg.installing || reg.waiting;
                     if (sw) {
                         await new Promise((resolve) => {
                             const done = () => resolve();
-                            setTimeout(done, 2000);
+                            setTimeout(done, 1200);
                             sw.addEventListener('statechange', () => {
                                 if (sw.state === 'activated' || sw.state === 'redundant') done();
                             });
@@ -667,7 +991,7 @@ async function handleWebProxy(req, url, subPath) {
                 }
             } catch {}
             if (navigator.serviceWorker && navigator.serviceWorker.controller) {
-                await fetch(BASE_PATH + '/__engine/clear-cookies', { method: 'POST', cache: 'no-store' }).catch(() => {});
+                fetch(BASE_PATH + '/__engine/clear-cookies', { method: 'POST', cache: 'no-store' }).catch(() => {});
             }
         }
 
@@ -686,10 +1010,9 @@ async function handleWebProxy(req, url, subPath) {
             return { url: BASE_PATH + '/__p/' + parsed.href, displayUrl: parsed.href };
         }
 
-        let clearingCookies = clearGatewayCookies().catch(() => {});
+        clearGatewayCookies();
 
         async function navigateTo(target, tab = activeTab) {
-            await clearingCookies;
             if (typeof target !== 'string') return;
             target = unwrapTarget(target).trim();
             if (!target) return;
@@ -702,7 +1025,7 @@ async function handleWebProxy(req, url, subPath) {
             const load = startLoad(tab, 'resolve');
             if (tab === activeTab) syncBar();
             try {
-                await ensureProxyServiceWorker();
+                if (!navigator.serviceWorker?.controller) await ensureProxyServiceWorker();
                 let data;
                 try {
                     data = resolveTargetLocally(target);
@@ -739,9 +1062,44 @@ async function handleWebProxy(req, url, subPath) {
     'shell navigateTo'
   );
 
+  shellHtml = replaceExact(
+    shellHtml,
+    '        createTab();',
+    `        ensureProxyServiceWorker();
+        try {
+            const sbBase = 'https://' + ${JSON.stringify(tgProjectRef)} + '.supabase.co/functions/v1';
+            fetch(sbBase + '/web-proxy', { method: 'HEAD', mode: 'no-cors', cache: 'no-store' }).catch(() => {});
+            fetch(sbBase + '/tg-proxy/check?__gate=' + encodeURIComponent(${JSON.stringify(tgAccessKey)}), { mode: 'no-cors', cache: 'no-store' }).catch(() => {});
+        } catch {}
+        createTab();`,
+    'shell warmup & early sw'
+  );
+
+  shellHtml = replaceExact(
+    shellHtml,
+    `            if (visible && !tgViewLayer.firstElementChild) {
+                await ensureProxyServiceWorker(true);`,
+    `            if (visible && !tgViewLayer.firstElementChild) {
+                if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+                    ensureProxyServiceWorker(true);
+                } else {
+                    await ensureProxyServiceWorker(true);
+                }`,
+    "shell non-blocking tg open"
+  );
+
   await fs.writeFile(path.join(distDir, 'index.html'), shellHtml, 'utf8');
 
   let newtabHtml = await ejs.renderFile(path.join(rootDir, 'views', 'index.ejs'), {});
+  newtabHtml = newtabHtml
+    .replace(
+      '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive/mathlive-fonts.css">',
+      '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive/mathlive-fonts.css" media="print" onload="this.media=\'all\'">'
+    )
+    .replace(
+      '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive/mathlive-static.css">',
+      '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive/mathlive-static.css" media="print" onload="this.media=\'all\'">'
+    );
   if (BASE) {
     newtabHtml = newtabHtml
       .replaceAll('href="/__static/', `href="${BASE}/__static/`)
@@ -777,9 +1135,27 @@ async function handleWebProxy(req, url, subPath) {
   );
   tgHtml = replaceExact(
     tgHtml,
-    'const reg = await navigator.serviceWorker.register(swUrl, { scope: "/" });',
-    `const reg = await navigator.serviceWorker.register(swUrl, { scope: ${JSON.stringify(BASE + '/')} });`,
-    'tg register'
+    `      try {
+        const check = await fetch(supabaseBase + "/check?__gate=" + encodeURIComponent(ACCESS_KEY), {
+          cache: "no-store",
+        });
+        if (!check.ok) {
+          msg.textContent = "دسترسی تایید نشد.";
+          return;
+        }
+
+        const controllerReady = new Promise((resolve) => {
+          navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true });
+        });
+
+        const reg = await navigator.serviceWorker.register(swUrl, { scope: "/" });`,
+    `      try {
+        const controllerReady = new Promise((resolve) => {
+          navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true });
+        });
+
+        const reg = await navigator.serviceWorker.register(swUrl, { scope: ${JSON.stringify(BASE + '/')} });`,
+    'tg skip check & register'
   );
   tgHtml = tgHtml.replaceAll('location.replace("/k/");', `location.replace(${JSON.stringify(BASE + '/k/')});`);
 
@@ -790,7 +1166,7 @@ async function handleWebProxy(req, url, subPath) {
   await fs.writeFile(path.join(distDir, 'k', 'index.html'), redirectFallback, 'utf8');
   await fs.writeFile(path.join(distDir, '404.html'), redirectFallback, 'utf8');
 
-  console.log(`✅ Built successfully for "${BASE || '/'}" with ref="${tgProjectRef}" into ./dist`);
+  console.log(`✅ Restored clean #8 state for "${BASE || '/'}"`);
 }
 
 build().catch((err) => {
