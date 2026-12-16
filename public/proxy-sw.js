@@ -10,6 +10,7 @@ const WEB_PROXY_BASE = PROJECT_REF
 
 const TG_CACHE_NAME = "tg-static-k-v15";
 const WEB_CACHE_NAME = "web-static-v5";
+const SHELL_CACHE_NAME = "shell-static-v1";
 const MAX_WEB_CACHE_ENTRIES = 400;
 const DEFAULT_SEARCH_ENGINE = "https://duckduckgo.com/?q=";
 const AD_HOSTS = [
@@ -148,7 +149,7 @@ self.addEventListener("install", () => {
 });
 
 self.addEventListener("activate", (event) => {
-  const validCaches = new Set([TG_CACHE_NAME, WEB_CACHE_NAME]);
+  const validCaches = new Set([TG_CACHE_NAME, WEB_CACHE_NAME, SHELL_CACHE_NAME]);
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => !validCaches.has(k)).map((k) => caches.delete(k))))
@@ -161,6 +162,10 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
 
   if (url.origin !== self.location.origin) return;
+  if (req.method === "GET" && (url.pathname.startsWith("/__static/") || url.pathname === "/manifest.webmanifest")) {
+    event.respondWith(handleShellStatic(req));
+    return;
+  }
   if (isShellRoute(url.pathname)) return;
 
   if (url.pathname === "/__engine/set-target" && req.method === "POST") {
@@ -195,6 +200,17 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith(handleTgProxy(req, url));
 });
+
+async function handleShellStatic(req) {
+  const cache = await caches.open(SHELL_CACHE_NAME);
+  const cached = await cache.match(req);
+  if (cached) return cached;
+  const fresh = await fetch(req);
+  if (fresh && fresh.status === 200) {
+    cache.put(req, fresh.clone()).catch(() => {});
+  }
+  return fresh;
+}
 
 async function handleLocalSetTarget(req) {
   try {
@@ -278,7 +294,11 @@ async function fetchWebFromSupabase(req, rawTarget) {
     upstream = await fetch(targetEndpoint.toString(), init);
 
     if (upstream.status === 404 && !upstream.headers.has("x-gateway-handled")) {
-      return fetch(req);
+      if (isSubFrame) return blankHtmlResponse();
+      return new Response("Web proxy edge function unavailable", {
+        status: 502,
+        headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+      });
     }
 
     const proxyLocation = upstream.headers.get("x-proxy-location");

@@ -407,17 +407,27 @@
         };
 
         let swRegisterPromise = null;
+        let swReadyInSession = false;
+        let cachedSwConfig = null;
         async function ensureProxyServiceWorker(forceUpdate = false) {
             if (!('serviceWorker' in navigator)) return;
+            if (!forceUpdate && swReadyInSession && navigator.serviceWorker.controller) return;
             if (swRegisterPromise) return swRegisterPromise;
             swRegisterPromise = (async () => {
                 try {
-                    const res = await fetch('/__engine/sw-config', { cache: 'no-store' });
-                    if (!res.ok) return;
-                    const { ref, key } = await res.json();
-                    if (!ref || !key) return;
+                    if (!cachedSwConfig || forceUpdate) {
+                        const res = await fetch('/__engine/sw-config', { cache: forceUpdate ? 'no-store' : 'default' });
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        if (!data?.ref || !data?.key) return;
+                        cachedSwConfig = data;
+                    }
+                    const { ref, key } = cachedSwConfig;
                     const swUrl = '/proxy-sw.js?ref=' + encodeURIComponent(ref) + '&key=' + encodeURIComponent(key);
-                    const reg = await navigator.serviceWorker.register(swUrl, { scope: '/', updateViaCache: 'none' });
+                    const reg = await navigator.serviceWorker.register(
+                        swUrl,
+                        forceUpdate ? { scope: '/', updateViaCache: 'none' } : { scope: '/' }
+                    );
                     if (forceUpdate || reg.waiting || reg.installing) {
                         await Promise.race([reg.update(), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
                     }
@@ -431,6 +441,7 @@
                             });
                         });
                     }
+                    swReadyInSession = true;
                 } catch {} finally {
                     swRegisterPromise = null;
                 }
@@ -497,7 +508,7 @@
             syncBar();
             syncViewportLayout();
             if (visible && !tgViewLayer.firstElementChild) {
-                await ensureProxyServiceWorker(true);
+                await ensureProxyServiceWorker(false);
                 if (!isTgActive || tgViewLayer.firstElementChild) return;
                 const frame = document.createElement('iframe');
                 const hasSw = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);
