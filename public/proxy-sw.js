@@ -10,7 +10,7 @@ const WEB_PROXY_BASE = PROJECT_REF
 
 const TG_CACHE_NAME = "tg-static-k-v15";
 const WEB_CACHE_NAME = "web-static-v5";
-const SHELL_CACHE_NAME = "shell-static-v1";
+const SHELL_CACHE_NAME = "shell-static-v2";
 const MAX_WEB_CACHE_ENTRIES = 400;
 const DEFAULT_SEARCH_ENGINE = "https://duckduckgo.com/?q=";
 const AD_HOSTS = [
@@ -161,11 +161,11 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   const url = new URL(req.url);
 
-  if (url.origin !== self.location.origin) return;
-  if (req.method === "GET" && (url.pathname.startsWith("/__static/") || url.pathname === "/manifest.webmanifest")) {
+  if (isLatexOrShellFont(req, url)) {
     event.respondWith(handleShellStatic(req));
     return;
   }
+  if (url.origin !== self.location.origin) return;
   if (isShellRoute(url.pathname)) return;
 
   if (url.pathname === "/__engine/set-target" && req.method === "POST") {
@@ -201,12 +201,40 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(handleTgProxy(req, url));
 });
 
+function isLatexOrShellFont(req, url) {
+  if (req.method !== "GET") return false;
+  if (url.origin === self.location.origin) {
+    if (
+      url.pathname.startsWith("/k/") ||
+      url.pathname.startsWith("/__sub__/") ||
+      url.pathname.startsWith("/__p/") ||
+      url.pathname.startsWith("/__engine/")
+    ) {
+      return false;
+    }
+    return (
+      url.pathname.startsWith("/__static/") ||
+      url.pathname === "/manifest.webmanifest" ||
+      req.destination === "font" ||
+      /\.(?:woff2?|ttf|otf|eot)(?:\?|$)/i.test(url.pathname) ||
+      /(?:mathlive|katex)/i.test(url.pathname)
+    );
+  }
+  const supabaseOrigin = PROJECT_REF ? `https://${PROJECT_REF}.supabase.co` : "";
+  if (supabaseOrigin && url.origin === supabaseOrigin) return false;
+  return (
+    req.destination === "font" ||
+    /\.(?:woff2?|ttf|otf|eot)(?:\?|$)/i.test(url.pathname) ||
+    /(?:mathlive|katex).*\.(?:woff2?|ttf|otf|eot|css)(?:\?|$)/i.test(url.href)
+  );
+}
+
 async function handleShellStatic(req) {
   const cache = await caches.open(SHELL_CACHE_NAME);
   const cached = await cache.match(req);
   if (cached) return cached;
   const fresh = await fetch(req);
-  if (fresh && fresh.status === 200) {
+  if (fresh && (fresh.status === 200 || fresh.type === "opaque")) {
     cache.put(req, fresh.clone()).catch(() => {});
   }
   return fresh;
