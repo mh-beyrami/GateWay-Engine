@@ -2,7 +2,7 @@ self.addEventListener("install", () => self.skipWaiting());
 const BASE_PATH = "/GateWay-Engine";
 const PROJECT_REF = "bbaryzngwacjjsuwmtqx";
 const GATE_KEY = "Mohammad_1389";
-const SHELL_CACHE_NAME = "gw-shell-v27";
+const SHELL_CACHE_NAME = "gw-shell-v28";
 const TG_PROXY_BASE = PROJECT_REF
   ? `https://${PROJECT_REF}.supabase.co/functions/v1/tg-proxy`
   : "";
@@ -485,7 +485,7 @@ self.addEventListener("install", () => {
 });
 
 self.addEventListener("activate", (event) => {
-  const validCaches = new Set([SHELL_CACHE_NAME, TG_CACHE_NAME + "-sub-v21", WEB_CACHE_NAME]);
+  const validCaches = new Set([SHELL_CACHE_NAME, TG_CACHE_NAME + "-sub-v22", WEB_CACHE_NAME]);
   const isManagedCache = (k) => k.startsWith("gw-shell-") || k.startsWith("tg-static-") || k.startsWith("web-static-");
   event.waitUntil(
     caches.keys()
@@ -853,6 +853,7 @@ async function fetchTgFromSupabase(req, url, subPath) {
   let body = upstream.status === 204 || upstream.status === 304 ? null : upstream.body;
   const responseType = (headers.get("content-type") || "").toLowerCase();
   if (BASE_PATH && body && /javascript|ecmascript/.test(responseType)) {
+    headers.set("cache-control", "no-store");
     body = buildSubGuard() + "\n" + await new Response(body).text();
   } else if (
     body &&
@@ -877,7 +878,7 @@ async function fetchTgFromSupabase(req, url, subPath) {
 async function handleTgProxy(req, url, subPath) {
   const canCache = req.method === "GET" && !req.headers.has("range");
   const cacheKey = url.origin + url.pathname + url.search;
-  const tgCache = TG_CACHE_NAME + "-sub-v21";
+  const tgCache = TG_CACHE_NAME + "-sub-v22";
 
   if (canCache && isImmutableTgAsset(subPath)) {
     const cache = await caches.open(tgCache);
@@ -906,11 +907,6 @@ async function handleTgProxy(req, url, subPath) {
       if (cached) return cached;
       throw err;
     }
-  }
-
-  if (canCache && subPath.startsWith("/k/") && subPath !== "/k/" && !subPath.endsWith(".html")) {
-    const localHit = (await caches.match(req).catch(() => null)) || (await caches.match(subPath).catch(() => null));
-    if (localHit) return localHit;
   }
 
   return fetchTgFromSupabase(req, url, subPath);
