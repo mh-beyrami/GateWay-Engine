@@ -364,17 +364,31 @@ function buildNativePolish(): string {
 
   // اسکرول آخرین پیام به بالای کیبورد در نسخه K
   var lastVvH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-  function keepBottomVisible() {
+  var userScrollEpoch = 0;
+  function noteUserScrollIntent(event) {
+    var target = event.target;
+    if (target && target.closest && target.closest(".bubbles.scrollable-y, .MessageList")) {
+      userScrollEpoch++;
+    }
+  }
+  document.addEventListener("touchstart", noteUserScrollIntent, { capture: true, passive: true });
+  document.addEventListener("wheel", noteUserScrollIntent, { capture: true, passive: true });
+  function keepBottomVisible(epoch) {
+    if (epoch !== userScrollEpoch) return;
     var list = document.querySelector(".bubbles.scrollable-y, .MessageList");
     if (!list) return;
     var dist = list.scrollHeight - list.scrollTop - list.clientHeight;
     if (dist > 0 && dist < 520) {
+      var scrollBehavior = list.style.scrollBehavior;
+      list.style.scrollBehavior = "auto";
       list.scrollTop = list.scrollHeight;
+      requestAnimationFrame(function () { list.style.scrollBehavior = scrollBehavior; });
     }
   }
   function scheduleBottomScroll() {
-    setTimeout(keepBottomVisible, 120);
-    setTimeout(keepBottomVisible, 300);
+    var epoch = userScrollEpoch;
+    setTimeout(function () { keepBottomVisible(epoch); }, 120);
+    setTimeout(function () { keepBottomVisible(epoch); }, 300);
   }
   document.addEventListener("focusin", function (e) {
     var t = e.target;
