@@ -200,12 +200,8 @@ function buildNativePolish(): string {
   var nativeMediaPlay = HTMLMediaElement.prototype.play;
   var hookedTelegramMediaVideos = new WeakSet();
   function isTelegramAnimatedVideo(video) {
-    if (!(video instanceof HTMLVideoElement)) return false;
-    if (video.matches(".sticker-media") || video.closest(".gif, .media-gif")) return true;
-    // Telegram's MP4-style GIFs can be plain looping video elements without
-    // the sticker/GIF wrapper classes used by the WebM sticker renderer.
-    return (video.autoplay || video.hasAttribute("autoplay")) &&
-      (video.loop || video.hasAttribute("loop"));
+    return video instanceof HTMLVideoElement &&
+      (video.matches(".sticker-media") || Boolean(video.closest(".gif, .media-gif")));
   }
   function prepareStickerVideo(video) {
     if (!isTelegramAnimatedVideo(video)) return;
@@ -218,7 +214,7 @@ function buildNativePolish(): string {
     if (!hookedTelegramMediaVideos.has(video)) {
       hookedTelegramMediaVideos.add(video);
       video.addEventListener("canplay", function () {
-        if ((video.autoplay || video.loop) && video.paused) {
+        if (video.autoplay && video.paused) {
           nativeMediaPlay.call(video).catch(function () {});
         }
       });
@@ -249,7 +245,7 @@ function buildNativePolish(): string {
   stickerVideoObserver.observe(document.documentElement, {
     childList: true,
     attributes: true,
-    attributeFilter: ["class", "autoplay", "loop", "muted", "src"],
+    attributeFilter: ["class"],
     subtree: true
   });
   document.addEventListener("DOMContentLoaded", function () {
