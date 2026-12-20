@@ -194,88 +194,20 @@ function buildNativePolish(): string {
     document.documentElement.classList.add("tg-ios-standalone");
   }
 
-  // Keep Telegram's WebM stickers and GIF videos eligible for inline autoplay
-  // inside Gateway's iframe. Mobile browsers can reject playback unless these
-  // silent media elements are explicitly muted and inline.
-  var nativeMediaPlay = HTMLMediaElement.prototype.play;
-  var hookedTelegramMediaVideos = new WeakSet();
-  var visibleTelegramMediaVideos = new WeakSet();
-  var telegramMediaObserver = typeof IntersectionObserver === "function"
-    ? new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          var video = entry.target;
-          if (entry.isIntersecting) {
-            visibleTelegramMediaVideos.add(video);
-            if ((video.autoplay || video.loop) && video.paused && video.readyState >= 2) {
-              nativeMediaPlay.call(video).catch(function () {});
-            }
-          } else {
-            visibleTelegramMediaVideos.delete(video);
-            if (video.loop && !video.paused) video.pause();
-          }
-        });
-      }, { threshold: 0.01 })
-    : null;
-  function isTelegramAnimatedVideo(video) {
-    return video instanceof HTMLVideoElement &&
-      (video.matches(".sticker-media") || Boolean(video.closest(".gif, .media-gif")) ||
-        ((video.autoplay || video.hasAttribute("autoplay")) &&
-          (video.loop || video.hasAttribute("loop"))));
+  if (typeof URL.createObjectURL === "function" && typeof URL.revokeObjectURL === "function") {
+    var createUrl = URL.createObjectURL.bind(URL);
+    var revokeUrl = URL.revokeObjectURL.bind(URL);
+    var videoUrls = new Set();
+    URL.createObjectURL = function (source) {
+      var url = createUrl(source);
+      if (source && /^video[/]/i.test(source.type)) videoUrls.add(url);
+      return url;
+    };
+    URL.revokeObjectURL = function (url) {
+      if (!videoUrls.delete(url)) return revokeUrl(url);
+      setTimeout(function () { revokeUrl(url); }, 60000);
+    };
   }
-  function prepareStickerVideo(video) {
-    if (!isTelegramAnimatedVideo(video)) return;
-    video.muted = true;
-    video.defaultMuted = true;
-    video.setAttribute("muted", "");
-    video.playsInline = true;
-    video.setAttribute("playsinline", "");
-    video.setAttribute("webkit-playsinline", "");
-    if (!hookedTelegramMediaVideos.has(video)) {
-      hookedTelegramMediaVideos.add(video);
-      if (telegramMediaObserver) telegramMediaObserver.observe(video);
-      video.addEventListener("canplay", function () {
-        if ((video.autoplay || video.loop) && video.paused &&
-            (!telegramMediaObserver || visibleTelegramMediaVideos.has(video))) {
-          nativeMediaPlay.call(video).catch(function () {});
-        }
-      });
-    }
-  }
-  HTMLMediaElement.prototype.play = function () {
-    prepareStickerVideo(this);
-    if (isTelegramAnimatedVideo(this) && telegramMediaObserver &&
-        !visibleTelegramMediaVideos.has(this)) {
-      return Promise.resolve();
-    }
-    return nativeMediaPlay.apply(this, arguments);
-  };
-
-  function prepareStickerVideos(root) {
-    if (!root || root.nodeType !== 1) return;
-    if (root.matches("video")) prepareStickerVideo(root);
-    if (root.querySelectorAll) {
-      root.querySelectorAll("video").forEach(prepareStickerVideo);
-    }
-  }
-
-  var stickerVideoObserver = new MutationObserver(function (records) {
-    records.forEach(function (record) {
-      if (record.type === "attributes") {
-        prepareStickerVideos(record.target);
-      } else {
-        record.addedNodes.forEach(prepareStickerVideos);
-      }
-    });
-  });
-  stickerVideoObserver.observe(document.documentElement, {
-    childList: true,
-    attributes: true,
-    attributeFilter: ["class"],
-    subtree: true
-  });
-  document.addEventListener("DOMContentLoaded", function () {
-    prepareStickerVideos(document.documentElement);
-  });
 
   function toHex(color) {
     if (!color) return "";
@@ -428,6 +360,112 @@ function buildNativePolish(): string {
       lastVvH = h;
     }, { passive: true });
   }
+
+  (function installTrueNativeScroll() {
+    var style = document.createElement("style");
+    style.textContent = ".scrollable,.scrollable-y,.bubbles-inner{overflow-anchor:none!important;-webkit-overflow-scrolling:auto!important;overscroll-behavior-y:contain!important;}";
+    (document.head || document.documentElement).appendChild(style);
+
+    var rafId = 0;
+    var targetEl = null;
+    var startX = 0, startY = 0, lastY = 0, lastT = 0;
+    var lockMode = 0;
+    var velocity = 0;
+
+    function stopGlide() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function findVerticalScroller(node) {
+      while (node && node !== document.body && node !== document.documentElement) {
+        if (node.nodeType === 1 && node.scrollHeight > node.clientHeight + 6) {
+          var oy = getComputedStyle(node).overflowY;
+          if (oy === "auto" || oy === "scroll" || oy === "overlay") return node;
+        }
+        node = node.parentElement;
+      }
+      return null;
+    }
+
+    document.addEventListener("touchstart", function (event) {
+      stopGlide();
+      lockMode = 0;
+      velocity = 0;
+      targetEl = null;
+      if (!event.touches || event.touches.length !== 1) return;
+      var sc = findVerticalScroller(event.target);
+      if (!sc) return;
+      targetEl = sc;
+      startX = event.touches[0].clientX;
+      startY = lastY = event.touches[0].clientY;
+      lastT = performance.now();
+    }, { passive: true, capture: true });
+
+    document.addEventListener("touchmove", function (event) {
+      if (!targetEl || !event.touches || event.touches.length !== 1) return;
+      var currentX = event.touches[0].clientX;
+      var currentY = event.touches[0].clientY;
+      var now = performance.now();
+
+      if (lockMode === 0) {
+        var totalDx = Math.abs(currentX - startX);
+        var totalDy = Math.abs(currentY - startY);
+        if (totalDx < 6 && totalDy < 6) return;
+        lockMode = totalDy >= totalDx ? 1 : 2;
+      }
+
+      if (lockMode === 2) return;
+
+      if (!event.cancelable) {
+        targetEl = null;
+        return;
+      }
+      event.preventDefault();
+      var dy = lastY - currentY;
+      var dt = now - lastT;
+      targetEl.scrollTop += dy;
+      if (dt > 0 && dt < 100) {
+        var inst = dy / dt;
+        velocity = velocity * 0.35 + inst * 0.65;
+      }
+      lastY = currentY;
+      lastT = now;
+    }, { passive: false, capture: true });
+
+    document.addEventListener("touchcancel", function () {
+      targetEl = null;
+      stopGlide();
+    }, { passive: true, capture: true });
+
+    document.addEventListener("touchend", function () {
+      var el = targetEl;
+      var mode = lockMode;
+      targetEl = null;
+      lockMode = 0;
+      if (!el || mode !== 1) return;
+      var idle = performance.now() - lastT;
+      if (idle > 80 || Math.abs(velocity) < 0.12) return;
+
+
+      var speed = Math.max(-3.0, Math.min(3.0, velocity));
+      var prev = performance.now();
+      function glide(now) {
+        var dt = Math.max(0, Math.min(32, now - prev));
+        prev = now;
+        el.scrollTop += speed * dt;
+        speed *= Math.pow(0.9972, dt);
+        if (Math.abs(speed) > 0.025) {
+          rafId = requestAnimationFrame(glide);
+        } else {
+          rafId = 0;
+        }
+      }
+      rafId = requestAnimationFrame(glide);
+    }, { passive: true, capture: true });
+  })();
 })();
 `.trim();
 }
