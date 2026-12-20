@@ -179,12 +179,16 @@ function buildNetShim(httpOrigin: string, httpBase: string, wsBase: string, gate
 }
 
 // همگام‌سازی دقیق رنگ نوار بالای آیفون/اندروید با رنگ واقعی هدر نسخه K (روشن و تیره)
-function enableSupportedWebm(source: string): string {
+function enableGatewayMedia(source: string): string {
   if (!source.includes("IS_WEBM_SUPPORTED")) return source;
   return source.replace(
     /!!([\w$]+)\.canPlayType\(([`'"])video\/webm\2\)&&!([\w$]+)&&!([\w$]+)(?=,)/,
     (original, video) =>
       `(${original}||globalThis.__GW_EMBEDDED_MEDIA__===true&&!!${video}.canPlayType('video/webm; codecs="vp9"'))`
+  ).replace(
+    /saveBlobToDisc\(([\w$]+),([\w$]+)\)\{([\w$]+)\(\2,([\w$]+)\(\1\)\)\}/,
+    (original, media, blob, save, filename) =>
+      `saveBlobToDisc(${media},${blob}){if(!globalThis.__gwSaveFile?.(${blob},${filename}(${media})))${save}(${blob},${filename}(${media}))}`
   );
 }
 
@@ -219,16 +223,64 @@ function buildNativePolish(): string {
   }
 
   function installDownloadBridge() {
-    if (window.parent === window) return;
-    try {
-      if (window.parent.location.origin !== location.origin ||
-          !window.frameElement || window.frameElement.parentElement?.id !== "tg-view-layer") return;
-    } catch { return; }
-    globalThis.__GW_EMBEDDED_MEDIA__ = true;
+    var host = window.parent;
+    if (host !== window) {
+      try {
+        if (host.location.origin !== location.origin ||
+            window.frameElement?.parentElement?.id !== "tg-view-layer") return;
+      } catch { return; }
+      globalThis.__GW_EMBEDDED_MEDIA__ = true;
+    }
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (ios) {
+      globalThis.__gwSaveFile = function (blob, name) {
+        var doc = host.document;
+        var file = new host.File([blob], name || "telegram-file", { type: blob.type || "application/octet-stream" });
+        doc.getElementById("gw-file-actions")?.remove();
+        var panel = doc.createElement("dialog");
+        panel.id = "gw-file-actions";
+        panel.dir = "rtl";
+        panel.style.cssText = "width:min(82vw,360px);border:0;border-radius:18px;padding:18px;background:#202b35;color:white;text-align:center;font:16px system-ui;overflow-wrap:anywhere";
+        var label = doc.createElement("p");
+        label.textContent = file.name;
+        panel.append(label);
+        function action(title, tag) {
+          var item = doc.createElement(tag || "button");
+          item.style.cssText = "display:block;box-sizing:border-box;width:100%;padding:12px;margin-top:8px;border:0;border-radius:10px;background:#304358;color:white;font:inherit;text-decoration:none";
+          item.textContent = title;
+          panel.append(item);
+          return item;
+        }
+        var share = action("ذخیره در Files یا اشتراک‌گذاری");
+        share.hidden = !host.navigator.share;
+        if (share.hidden) share.remove();
+        share.onclick = async function () {
+          try {
+            await host.navigator.share({ files: [file] });
+            panel.close();
+          } catch (error) {
+            if (error.name !== "AbortError") label.textContent = "اشتراک‌گذاری ممکن نشد. دانلود مستقیم را بزنید.";
+          }
+        };
+        var download = action("دانلود مستقیم", "a");
+        download.download = file.name;
+        download.onclick = function () {
+          var url = host.URL.createObjectURL(file);
+          download.href = url;
+          host.setTimeout(function () { host.URL.revokeObjectURL(url); }, 60000);
+        };
+        action("بستن").onclick = function () { panel.close(); };
+        panel.onclose = function () { panel.remove(); };
+        doc.body.append(panel);
+        panel.showModal();
+        return true;
+      };
+    } else if (host === window) return;
 
     document.addEventListener("click", function (event) {
       var anchor = event.target.closest && event.target.closest("a[download]");
-      if (!anchor || !/^(blob:|data:)/i.test(anchor.href)) return;
+      if (!anchor || anchor.closest("#gw-file-actions") || !/^(blob:|data:)/i.test(anchor.href)) return;
       var url = anchor.href;
       var name = anchor.download || "telegram-file";
       var request = fetch(url);
@@ -238,6 +290,7 @@ function buildNativePolish(): string {
         if (!response.ok) throw new Error("Download unavailable");
         return response.blob();
       }).then(function (blob) {
+        if (ios) return globalThis.__gwSaveFile(blob, name);
         window.parent.postMessage({
           type: "GW_DOWNLOAD_BLOB", name: name, mime: blob.type, blob: blob
         }, location.origin);
@@ -758,7 +811,7 @@ Deno.serve(async (req) => {
     text = text
       .replace(/(<script\b[^>]*\bsrc=["'])(\.\/index-[\w-]+\.js)(?=["'])/i,
         (_, prefix, entry) => {
-          const versioned = entry + "?gwMedia=1";
+          const versioned = entry + "?gwMedia=2";
           const map = JSON.stringify({ imports: { [entry]: versioned } });
           return `<script type="importmap">${map}</script>${prefix}${versioned}`;
         })
@@ -822,7 +875,7 @@ Deno.serve(async (req) => {
 
     text = /<head[^>]*>/i.test(text) ? text.replace(/<head[^>]*>/i, (m) => `${m}${headInject}`) : headInject + text;
   } else if (isJs) {
-    text = `${netShim}\n${enableSupportedWebm(text)}`;
+    text = `${netShim}\n${enableGatewayMedia(text)}`;
   }
 
   return new Response(text, { status: upstreamRes.status, headers: resHeaders });
