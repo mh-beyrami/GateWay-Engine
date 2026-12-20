@@ -8,7 +8,7 @@ const WEB_PROXY_BASE = PROJECT_REF
   ? `https://${PROJECT_REF}.supabase.co/functions/v1/web-proxy`
   : "";
 
-const TG_CACHE_NAME = "tg-static-k-v15";
+const TG_CACHE_NAME = "tg-static-k-v16";
 const WEB_CACHE_NAME = "web-static-v5";
 const SHELL_CACHE_NAME = "shell-static-v2";
 const MAX_WEB_CACHE_ENTRIES = 400;
@@ -100,7 +100,7 @@ function safeBackHtml() {
 function isImmutableTgAsset(pathname) {
   if (
     pathname.startsWith("/k/assets/") ||
-    /\.(wasm|woff2?|ttf|eot|svg|png|jpe?g|webp|ico|tgs|mp3|ogg)$/i.test(pathname)
+    /\.(wasm|woff2?|ttf|eot|svg|png|jpe?g|webp|gif|ico|tgs|webm|mp3|ogg)$/i.test(pathname)
   ) {
     return true;
   }
@@ -497,6 +497,12 @@ async function fetchTgFromSupabase(req, url) {
     (url.pathname === "/k/" || url.pathname.endsWith("/"))
   ) {
     headers.set("content-type", "text/html; charset=utf-8");
+  }
+
+  if (upstream.status === 206 && !headers.has("content-length")) {
+    const contentRange = headers.get("content-range") || "";
+    const match = contentRange.match(/^bytes\s+(\d+)-(\d+)\//i);
+    if (match) headers.set("content-length", String(Number(match[2]) - Number(match[1]) + 1));
   }
 
   let body = upstream.status === 204 || upstream.status === 304 ? null : upstream.body;

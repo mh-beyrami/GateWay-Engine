@@ -524,6 +524,12 @@ Deno.serve(async (req) => {
     if (!strip.has(k.toLowerCase())) resHeaders.set(k, v);
   }
 
+  if (upstreamRes.status === 206 && !resHeaders.has("content-length")) {
+    const contentRange = resHeaders.get("content-range") || "";
+    const match = contentRange.match(/^bytes\s+(\d+)-(\d+)\//i);
+    if (match) resHeaders.set("content-length", String(Number(match[2]) - Number(match[1]) + 1));
+  }
+
   if (contentType) {
     resHeaders.set("x-real-content-type", contentType);
   }
@@ -620,6 +626,13 @@ Deno.serve(async (req) => {
         }
         html.tg-ios-standalone .media-viewer-topbar {
           top: env(safe-area-inset-top, 0px) !important;
+        }
+        .settings-container .settings-item:not(:last-child),
+        .settings-container .settings-row:not(:last-child),
+        .settings-content .settings-item:not(:last-child),
+        .settings-content .settings-row:not(:last-child),
+        #column-left .chatlist .ListItem:not(:last-child) {
+          border-bottom: 1px solid var(--border-color, rgba(127, 127, 127, 0.12));
         }
       </style>`,
       `<script>${netShim}\n${polish}</script>`,
