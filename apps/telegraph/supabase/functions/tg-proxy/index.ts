@@ -199,9 +199,28 @@ function buildNativePolish(): string {
   // silent media elements are explicitly muted and inline.
   var nativeMediaPlay = HTMLMediaElement.prototype.play;
   var hookedTelegramMediaVideos = new WeakSet();
+  var visibleTelegramMediaVideos = new WeakSet();
+  var telegramMediaObserver = typeof IntersectionObserver === "function"
+    ? new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          var video = entry.target;
+          if (entry.isIntersecting) {
+            visibleTelegramMediaVideos.add(video);
+            if ((video.autoplay || video.loop) && video.paused && video.readyState >= 2) {
+              nativeMediaPlay.call(video).catch(function () {});
+            }
+          } else {
+            visibleTelegramMediaVideos.delete(video);
+            if (video.loop && !video.paused) video.pause();
+          }
+        });
+      }, { threshold: 0.01 })
+    : null;
   function isTelegramAnimatedVideo(video) {
     return video instanceof HTMLVideoElement &&
-      (video.matches(".sticker-media") || Boolean(video.closest(".gif, .media-gif")));
+      (video.matches(".sticker-media") || Boolean(video.closest(".gif, .media-gif")) ||
+        ((video.autoplay || video.hasAttribute("autoplay")) &&
+          (video.loop || video.hasAttribute("loop"))));
   }
   function prepareStickerVideo(video) {
     if (!isTelegramAnimatedVideo(video)) return;
@@ -213,8 +232,10 @@ function buildNativePolish(): string {
     video.setAttribute("webkit-playsinline", "");
     if (!hookedTelegramMediaVideos.has(video)) {
       hookedTelegramMediaVideos.add(video);
+      if (telegramMediaObserver) telegramMediaObserver.observe(video);
       video.addEventListener("canplay", function () {
-        if (video.autoplay && video.paused) {
+        if ((video.autoplay || video.loop) && video.paused &&
+            (!telegramMediaObserver || visibleTelegramMediaVideos.has(video))) {
           nativeMediaPlay.call(video).catch(function () {});
         }
       });
@@ -222,6 +243,10 @@ function buildNativePolish(): string {
   }
   HTMLMediaElement.prototype.play = function () {
     prepareStickerVideo(this);
+    if (isTelegramAnimatedVideo(this) && telegramMediaObserver &&
+        !visibleTelegramMediaVideos.has(this)) {
+      return Promise.resolve();
+    }
     return nativeMediaPlay.apply(this, arguments);
   };
 
