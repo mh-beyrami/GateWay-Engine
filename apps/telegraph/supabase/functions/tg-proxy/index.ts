@@ -179,6 +179,15 @@ function buildNetShim(httpOrigin: string, httpBase: string, wsBase: string, gate
 }
 
 // همگام‌سازی دقیق رنگ نوار بالای آیفون/اندروید با رنگ واقعی هدر نسخه K (روشن و تیره)
+function enableSupportedWebm(source: string): string {
+  if (!source.includes("IS_WEBM_SUPPORTED")) return source;
+  return source.replace(
+    /!!([\w$]+)\.canPlayType\(([`'"])video\/webm\2\)&&!([\w$]+)&&!([\w$]+)(?=,)/,
+    (original, video) =>
+      `(${original}||globalThis.__GW_EMBEDDED_MEDIA__===true&&!!${video}.canPlayType('video/webm; codecs="vp9"'))`
+  );
+}
+
 function buildNativePolish(): string {
   return `
 (function __tgNativePolish() {
@@ -208,6 +217,38 @@ function buildNativePolish(): string {
       setTimeout(function () { revokeUrl(url); }, 60000);
     };
   }
+
+  function installDownloadBridge() {
+    if (window.parent === window) return;
+    try {
+      if (window.parent.location.origin !== location.origin ||
+          !window.frameElement || window.frameElement.parentElement?.id !== "tg-view-layer") return;
+    } catch { return; }
+    globalThis.__GW_EMBEDDED_MEDIA__ = true;
+
+    document.addEventListener("click", function (event) {
+      var anchor = event.target.closest && event.target.closest("a[download]");
+      if (!anchor || !/^(blob:|data:)/i.test(anchor.href)) return;
+      var url = anchor.href;
+      var name = anchor.download || "telegram-file";
+      var request = fetch(url);
+      event.preventDefault();
+      anchor.removeAttribute("href");
+      request.then(function (response) {
+        if (!response.ok) throw new Error("Download unavailable");
+        return response.blob();
+      }).then(function (blob) {
+        window.parent.postMessage({
+          type: "GW_DOWNLOAD_BLOB", name: name, mime: blob.type, blob: blob
+        }, location.origin);
+      }).catch(function () {
+        window.alert("فایل آماده نشد. لطفاً دانلود را دوباره بزنید.");
+      }).finally(function () {
+        if (!anchor.hasAttribute("href")) anchor.href = url;
+      });
+    }, true);
+  }
+  installDownloadBridge();
 
   function toHex(color) {
     if (!color) return "";
@@ -715,6 +756,12 @@ Deno.serve(async (req) => {
   if (isHtml) {
     const polish = buildNativePolish();
     text = text
+      .replace(/(<script\b[^>]*\bsrc=["'])(\.\/index-[\w-]+\.js)(?=["'])/i,
+        (_, prefix, entry) => {
+          const versioned = entry + "?gwMedia=1";
+          const map = JSON.stringify({ imports: { [entry]: versioned } });
+          return `<script type="importmap">${map}</script>${prefix}${versioned}`;
+        })
       .replace(/\s+integrity=["'][^"']*["']/gi, "")
       .replace(/<meta[^>]*http-equiv=["']?Content-Security-Policy["']?[^>]*>/gi, "")
       .replace(/<meta[^>]*name=["']?apple-mobile-web-app-status-bar-style["']?[^>]*>/gi, "")
@@ -775,7 +822,7 @@ Deno.serve(async (req) => {
 
     text = /<head[^>]*>/i.test(text) ? text.replace(/<head[^>]*>/i, (m) => `${m}${headInject}`) : headInject + text;
   } else if (isJs) {
-    text = `${netShim}\n${text}`;
+    text = `${netShim}\n${enableSupportedWebm(text)}`;
   }
 
   return new Response(text, { status: upstreamRes.status, headers: resHeaders });
