@@ -194,6 +194,64 @@ function buildNativePolish(): string {
     document.documentElement.classList.add("tg-ios-standalone");
   }
 
+  // Keep Telegram's WebM stickers and GIF videos eligible for inline autoplay
+  // inside Gateway's iframe. Mobile browsers can reject playback unless these
+  // silent media elements are explicitly muted and inline.
+  var nativeMediaPlay = HTMLMediaElement.prototype.play;
+  var hookedTelegramMediaVideos = new WeakSet();
+  function isTelegramAnimatedVideo(video) {
+    return video instanceof HTMLVideoElement &&
+      (video.matches(".sticker-media") || Boolean(video.closest(".gif, .media-gif")));
+  }
+  function prepareStickerVideo(video) {
+    if (!isTelegramAnimatedVideo(video)) return;
+    video.muted = true;
+    video.defaultMuted = true;
+    video.setAttribute("muted", "");
+    video.playsInline = true;
+    video.setAttribute("playsinline", "");
+    video.setAttribute("webkit-playsinline", "");
+    if (!hookedTelegramMediaVideos.has(video)) {
+      hookedTelegramMediaVideos.add(video);
+      video.addEventListener("canplay", function () {
+        if (video.autoplay && video.paused) {
+          nativeMediaPlay.call(video).catch(function () {});
+        }
+      });
+    }
+  }
+  HTMLMediaElement.prototype.play = function () {
+    prepareStickerVideo(this);
+    return nativeMediaPlay.apply(this, arguments);
+  };
+
+  function prepareStickerVideos(root) {
+    if (!root || root.nodeType !== 1) return;
+    if (root.matches("video")) prepareStickerVideo(root);
+    if (root.querySelectorAll) {
+      root.querySelectorAll("video").forEach(prepareStickerVideo);
+    }
+  }
+
+  var stickerVideoObserver = new MutationObserver(function (records) {
+    records.forEach(function (record) {
+      if (record.type === "attributes") {
+        prepareStickerVideos(record.target);
+      } else {
+        record.addedNodes.forEach(prepareStickerVideos);
+      }
+    });
+  });
+  stickerVideoObserver.observe(document.documentElement, {
+    childList: true,
+    attributes: true,
+    attributeFilter: ["class"],
+    subtree: true
+  });
+  document.addEventListener("DOMContentLoaded", function () {
+    prepareStickerVideos(document.documentElement);
+  });
+
   function toHex(color) {
     if (!color) return "";
     color = color.trim();
