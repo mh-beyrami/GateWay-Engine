@@ -508,8 +508,6 @@
             syncBar();
             syncViewportLayout();
             if (visible && !tgViewLayer.firstElementChild) {
-                await ensureProxyServiceWorker(false);
-                if (!isTgActive || tgViewLayer.firstElementChild) return;
                 const frame = document.createElement('iframe');
                 const hasSw = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);
                 frame.src = hasSw ? "/k/" : TELEGRAM_APP_URL;
