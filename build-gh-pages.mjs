@@ -1271,6 +1271,9 @@ async function handleWebProxy(req, url, subPath) {
   if (BASE) {
     newtabHtml = newtabHtml
       .replaceAll('href="/__static/', `href="${BASE}/__static/`)
+      .replaceAll('src="/__static/', `src="${BASE}/__static/`)
+      .replaceAll("from '/__static/", `from '${BASE}/__static/`)
+      .replaceAll("import('/__static/", `import('${BASE}/__static/`)
       .replaceAll('href="/__newtab?mode=browser"', `href="${BASE}/__newtab?mode=browser"`);
   }
   await fs.writeFile(path.join(distDir, '__newtab.html'), newtabHtml, 'utf8');
