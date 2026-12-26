@@ -13,7 +13,15 @@ const app = express();
 app.set('view engine', 'ejs');
 app.set('views', path.join(process.cwd(), 'views'));
 
-app.use('/__static', express.static(path.join(process.cwd(), 'public'), { maxAge: '1h' }));
+app.use('/__static', express.static(path.join(process.cwd(), 'public'), {
+    maxAge: '7d',
+    etag: true,
+    setHeaders: (res, _filePath, _stat) => {
+        if (res.req?.url?.includes('?v=')) {
+            res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+        }
+    }
+}));
 
 app.use('/__p', (req, res, next) => {
     if (isBlockedAdUrl(req.originalUrl.slice('/__p/'.length))) return res.status(204).end();
@@ -36,7 +44,11 @@ app.use((req, res, next) => {
     const isSystemRoute =
         req.path.startsWith('/__engine') ||
         req.path.startsWith('/__newtab') ||
+        req.path.startsWith('/__browser-home') ||
+        req.path.startsWith('/__static') ||
         req.path.startsWith('/__tg') ||
+        req.path === '/manifest.webmanifest' ||
+        req.path.startsWith('/apple-touch-icon') ||
         req.path === '/proxy-sw.js';
 
     if (targetOrigin && !isSystemRoute && !req.originalUrl.startsWith('/__p/')) {

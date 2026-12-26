@@ -15,44 +15,42 @@
     <link rel="manifest" id="app-manifest" href="/manifest.webmanifest?v=4">
     <title>GraphCalc</title>
     <link rel="stylesheet" href="/__static/css/persian-font.css">
-    <link rel="stylesheet" href="/__static/css/shell.css?v=ios-screen-bottom">
-    <link rel="stylesheet" href="/__static/css/browser-home.css?v=home-content-restore">
+    <link rel="stylesheet" href="/__static/css/shell.css?v=chrome2">
+    <link rel="stylesheet" href="/__static/css/browser-home.css?v=chrome1">
     <link rel="stylesheet" href="/__static/css/error.css">
     <style>
         :root {
             --bg-main: #ffffff;
-            --bg-chrome: #f4f4f5;
+            --bg-chrome: #f1f3f4;
             --bg-surface: #ffffff;
-            --bg-input: #ffffff;
+            --bg-input: #e8eaed;
             --bg-hover: rgba(0, 0, 0, 0.06);
             --border-subtle: rgba(0, 0, 0, 0.1);
             --text-primary: #18181b;
             --text-secondary: #52525b;
             --text-muted: #71717a;
-            --accent: #4d7c2b;
-            --accent-soft: rgba(77, 124, 43, 0.11);
-            --accent-border: rgba(77, 124, 43, 0.32);
+            --accent: #3f7020;
+            --accent-soft: rgba(63, 112, 32, 0.12);
+            --accent-border: rgba(63, 112, 32, 0.34);
             --danger: #dc2626;
         }
-
         @media (prefers-color-scheme: dark) {
             :root {
-                --bg-main: #181818;
-                --bg-chrome: #212121;
-                --bg-surface: #2c2c2c;
-                --bg-input: #181818;
+                --bg-main: #131817;
+                --bg-chrome: #1b2220;
+                --bg-surface: #252e2b;
+                --bg-input: #111615;
                 --bg-hover: rgba(255, 255, 255, 0.08);
-                --border-subtle: rgba(255, 255, 255, 0.09);
-                --text-primary: #f3f3f3;
-                --text-secondary: #aaaaaa;
-                --text-muted: #8a8a8a;
+                --border-subtle: rgba(255, 255, 255, 0.1);
+                --text-primary: #f1f5f2;
+                --text-secondary: #aebab0;
+                --text-muted: #849388;
                 --accent: #c9ed9c;
-                --accent-soft: rgba(201, 237, 156, 0.12);
-                --accent-border: rgba(201, 237, 156, 0.3);
-                --danger: #f2b8b5;
+                --accent-soft: rgba(201, 237, 156, 0.14);
+                --accent-border: rgba(201, 237, 156, 0.34);
+                --danger: #f87171;
             }
         }
-
         html, body {
             width: 100%;
             height: 100%;
@@ -63,191 +61,151 @@
             background-color: var(--bg-chrome) !important;
             color: var(--text-primary) !important;
         }
-
         body.stealth-locked { height: 100dvh; }
-
-        body.stealth-locked #tab-strip,
-        body.stealth-locked #__engine_bar__ {
-            display: none !important;
-        }
-
         body.stealth-locked #views,
         body.stealth-locked .gateway-view {
             position: fixed !important;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
+            inset: 0;
             width: 100%;
             height: 100%;
             margin: 0 !important;
             padding: 0 !important;
             border: 0 !important;
         }
-
         @media (display-mode: standalone), (display-mode: fullscreen) {
-            body:not(.stealth-locked) {
-                height: auto;
-            }
+            body:not(.stealth-locked) { height: auto; }
             body.stealth-locked, body.stealth-locked #views,
-            body.stealth-locked .gateway-view {
-                height: 100vh;
-            }
-        }
-
-        #tab-strip {
-            background-color: var(--bg-chrome) !important;
-            backdrop-filter: none !important;
-            -webkit-backdrop-filter: none !important;
-            border-bottom: 1px solid var(--border-subtle);
-            z-index: 30;
-        }
-
-        .tab { color: var(--text-secondary) !important; }
-        .tab[aria-selected="true"] {
-            background: var(--bg-surface) !important;
-            color: var(--text-primary) !important;
-        }
-        .tab:focus-visible,
-        #new-tab-button:focus-visible,
-        .close-tab:focus-visible,
-        #more-menu-button:focus-visible,
-        #__engine_bar__ button:focus-visible,
-        #link-actions button:focus-visible {
-            outline: 2px solid var(--accent) !important;
-        }
-
-        #new-tab-button, .close-tab { color: var(--text-secondary) !important; }
-        #new-tab-button:hover, .close-tab:hover, #more-menu-button:hover {
-            background: var(--bg-hover) !important;
-            color: var(--text-primary) !important;
-        }
-
-        #more-menu {
-            background: var(--bg-chrome) !important;
-            border: 1px solid var(--border-subtle) !important;
-            z-index: 60;
-        }
-        #more-menu button { color: var(--text-primary) !important; }
-        #more-menu button:hover {
-            background: var(--accent-soft) !important;
-            color: var(--accent) !important;
-        }
-        #more-menu button svg { color: var(--accent) !important; }
-
-        #views, #local-error, .gateway-view {
-            background: var(--bg-main) !important;
-            margin-bottom: 0 !important;
-        }
-        #local-error, .gateway-view { padding-bottom: 0 !important; }
-
-        #tg-view-layer { background: var(--bg-chrome) !important; }
-
-        #__engine_bar__ {
-            background: var(--bg-chrome) !important;
-            border-top: 1px solid var(--border-subtle) !important;
-            z-index: 30;
-        }
-        #__engine_bar__ button {
-            background: var(--bg-hover) !important;
-            color: var(--text-secondary) !important;
-        }
-        #__engine_bar__ button:hover {
-            color: var(--accent) !important;
-            border-color: var(--accent-border) !important;
-            background: var(--accent-soft) !important;
-        }
-        #__engine_bar__ form {
-            border: 1px solid var(--border-subtle) !important;
-            background: var(--bg-input) !important;
-            color: var(--text-muted) !important;
-        }
-        #__engine_bar__ form:focus-within {
-            border-color: var(--accent) !important;
-        }
-        #__engine_bar__ input { color: var(--text-primary) !important; }
-        #__engine_bar__ input::placeholder { color: var(--text-muted) !important; }
-        #__engine_bar__ .home-btn {
-            color: var(--accent) !important;
-            background: var(--accent-soft) !important;
-            border-color: var(--accent-border) !important;
-        }
-
-        #load-message { color: var(--text-secondary) !important; }
-        .load-track { background: var(--accent-soft) !important; }
-        .load-fill { background: var(--accent) !important; }
-
-        #link-actions {
-            border: 1px solid var(--border-subtle) !important;
-            background: var(--bg-chrome) !important;
-            color: var(--text-primary) !important;
-        }
-        #link-actions p { color: var(--text-secondary) !important; }
-        #link-actions button {
-            border: 1px solid var(--border-subtle) !important;
-            background: var(--bg-hover) !important;
-        }
-        #link-actions button[value="new-tab"] {
-            border-color: var(--accent-border) !important;
-            background: var(--accent-soft) !important;
-            color: var(--accent) !important;
+            body.stealth-locked .gateway-view { height: 100vh; }
         }
     </style>
 </head>
 <body class="stealth-locked">
     <div id="browser-shell">
-    <div id="tab-strip" role="tablist" aria-label="تب‌ها">
-        <div id="tabs"></div>
-        <button id="new-tab-button" type="button" aria-label="تب جدید" title="تب جدید (Ctrl+T)">+</button>
-        <div class="menu-anchor">
-            <button id="more-menu-button" type="button" aria-label="منوی بیشتر" title="گزینه‌ها" aria-haspopup="menu" aria-expanded="false">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <circle cx="12" cy="5" r="1.8"/>
-                    <circle cx="12" cy="12" r="1.8"/>
-                    <circle cx="12" cy="19" r="1.8"/>
-                </svg>
-            </button>
-            <div id="more-menu" role="menu" dir="rtl" hidden>
-                <button type="button" role="menuitem" id="menu-open-tg">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 4 3 11.2l6.6 2.4L18 7.5l-6.3 7.3 5.2 3.9L21 4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-                    <span id="menu-open-tg-label">تلگرام</span>
+        <!-- Desktop Tab Strip -->
+        <div id="tab-strip" role="tablist" aria-label="تب‌ها">
+            <div id="tabs"></div>
+            <button id="new-tab-button" type="button" aria-label="تب جدید" title="تب جدید (Ctrl+T)">+</button>
+        </div>
+
+        <!-- Chrome-Style Top Omnibox Bar -->
+        <div id="__engine_bar__">
+            <div class="chrome-nav-group desktop-only">
+                <button type="button" class="chrome-icon-btn" id="back-button" aria-label="بازگشت" title="بازگشت">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
-                <button type="button" role="menuitem" id="menu-reload-tg" hidden>
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M20 12a8 8 0 1 0-2.34 5.66" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    <span>بارگذاری مجدد تلگرام</span>
+                <button type="button" class="chrome-icon-btn" id="forward-button" aria-label="جلو" title="جلو">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m0 0-6-6m6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
-                <button type="button" role="menuitem" id="menu-lock-cover">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6v-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-                    <span>بازگشت به ماشین‌حساب</span>
+                <button type="button" class="chrome-icon-btn" id="reload-button" aria-label="بارگذاری مجدد" title="بارگذاری مجدد">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M20 12a8 8 0 1 0-2.34 5.66" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
             </div>
+
+            <button type="button" class="chrome-icon-btn" id="home-button" aria-label="صفحهٔ شروع" title="صفحهٔ شروع">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m4 10 8-6 8 6v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1v-9Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            </button>
+
+            <form id="engine-form" autocomplete="off">
+                <span class="omnibox-sec-icon" id="omnibox-sec-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                </span>
+                <input type="text" id="engine-input" dir="auto" placeholder="جست‌وجو یا وارد کردن آدرس..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="جست‌وجو یا وارد کردن آدرس">
+                <button type="button" class="omnibox-clear-btn" id="omnibox-clear-btn" aria-label="پاک کردن" hidden>×</button>
+            </form>
+
+            <button type="button" id="tab-count-btn" aria-label="نمای تب‌ها" title="تب‌ها">
+                <span class="tab-count-box" id="tab-count-label">1</span>
+            </button>
+
+            <div class="menu-anchor">
+                <button id="more-menu-button" type="button" aria-label="منوی بیشتر" title="گزینه‌ها" aria-haspopup="menu" aria-expanded="false">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <circle cx="12" cy="5" r="1.8"/>
+                        <circle cx="12" cy="12" r="1.8"/>
+                        <circle cx="12" cy="19" r="1.8"/>
+                    </svg>
+                </button>
+                <div id="more-menu" role="menu" dir="rtl" hidden>
+                    <div class="menu-quick-row">
+                        <button type="button" id="menu-back" title="بازگشت"><svg viewBox="0 0 24 24" fill="none"><path d="M19 12H5m0 0 6-6m-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                        <button type="button" id="menu-forward" title="جلو"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14m0 0-6-6m6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                        <button type="button" id="menu-reload" title="بارگذاری مجدد"><svg viewBox="0 0 24 24" fill="none"><path d="M20 7v5h-5M20 12a8 8 0 1 0-2.34 5.66" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                        <button type="button" id="menu-home" title="خانه"><svg viewBox="0 0 24 24" fill="none"><path d="m4 10 8-6 8 6v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1v-9Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button>
+                    </div>
+                    <button type="button" class="menu-item" role="menuitem" id="menu-new-tab">
+                        <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                        <span>تب جدید</span>
+                    </button>
+                    <button type="button" class="menu-item" role="menuitemcheckbox" aria-checked="false" id="menu-desktop-site">
+                        <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 20h8M12 16v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                        <span>نمای دسکتاپ</span>
+                        <span class="menu-check" id="menu-desktop-check"></span>
+                    </button>
+                    <button type="button" class="menu-item" role="menuitem" id="menu-open-tg">
+                        <svg viewBox="0 0 24 24" fill="none"><path d="M21 4 3 11.2l6.6 2.4L18 7.5l-6.3 7.3 5.2 3.9L21 4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                        <span id="menu-open-tg-label">تلگرام</span>
+                    </button>
+                    <button type="button" class="menu-item" role="menuitem" id="menu-reload-tg" hidden>
+                        <svg viewBox="0 0 24 24" fill="none"><path d="M20 7v5h-5M20 12a8 8 0 1 0-2.34 5.66" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <span>بارگذاری مجدد تلگرام</span>
+                    </button>
+                    <button type="button" class="menu-item" role="menuitem" id="menu-clear-data">
+                        <svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <span>پاک‌سازی کوکی و تب‌ها</span>
+                    </button>
+                    <button type="button" class="menu-item" role="menuitem" id="menu-lock-cover">
+                        <svg viewBox="0 0 24 24" fill="none"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6v-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                        <span>بازگشت به ماشین‌حساب</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="load-feedback" data-state="idle">
+                <span id="load-message" role="status" aria-atomic="true"></span>
+                <span class="load-track" aria-hidden="true"><span class="load-fill"></span></span>
+            </div>
         </div>
-    </div>
 
-    <div id="views">
-        <%- include('browser-home') %>
-        <section id="local-error" class="error-layout" hidden>
-            <%- include('error-card', { issue: null, address: '', retryUrl: '' }) %>
-        </section>
-        <div id="tg-view-layer" hidden></div>
-    </div>
-
-    <div id="__engine_bar__" style="display: none;">
-        <button type="button" id="back-button" aria-label="بازگشت" title="بازگشت"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <button type="button" id="forward-button" aria-label="جلو" title="جلو"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m0 0-6-6m6 6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <form id="engine-form">
-            <svg class="address-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.5"/><path d="M4 12h16M12 4c2.5 2.4 3.5 5.1 3.5 8S14.5 17.6 12 20c-2.5-2.4-3.5-5.1-3.5-8S9.5 6.4 12 4Z" stroke="currentColor" stroke-width="1.3"/></svg>
-            <input type="text" id="engine-input" dir="auto" placeholder="جست‌وجو یا وارد کردن آدرس..." autocomplete="off" aria-label="جست‌وجو یا وارد کردن آدرس">
-        </form>
-        <button type="button" id="reload-button" aria-label="بارگذاری مجدد" title="بارگذاری مجدد"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M20 12a8 8 0 1 0-2.34 5.66" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <button type="button" class="home-btn" id="home-button" aria-label="صفحهٔ شروع" title="صفحهٔ شروع"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m4 10 8-6 8 6v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1v-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>خانه</span></button>
-        <div id="load-feedback" data-state="idle">
-            <span id="load-message" dir="rtl" role="status" aria-atomic="true"></span>
-            <span class="load-track" aria-hidden="true"><span class="load-fill"></span></span>
+        <div id="views">
+            <%- include('browser-home') %>
+            <section id="local-error" class="error-layout" hidden>
+                <%- include('error-card', { issue: null, address: '', retryUrl: '' }) %>
+            </section>
+            <div id="tg-view-layer" hidden></div>
         </div>
+
+        <!-- Mobile Bottom Thumb Bar -->
+        <nav id="mobile-nav-bar" aria-label="ناوبری سریع" hidden>
+            <button type="button" id="m-back-btn" aria-label="بازگشت">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M19 12H5m0 0 6-6m-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button type="button" id="m-forward-btn" aria-label="جلو">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14m0 0-6-6m6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button type="button" id="m-reload-btn" aria-label="بارگذاری مجدد">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M20 7v5h-5M20 12a8 8 0 1 0-2.34 5.66" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button type="button" id="m-home-btn" aria-label="صفحهٔ شروع">
+                <svg viewBox="0 0 24 24" fill="none"><path d="m4 10 8-6 8 6v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1v-9Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            </button>
+            <button type="button" id="m-newtab-btn" aria-label="تب جدید">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+            </button>
+        </nav>
     </div>
 
-    </div><!-- #browser-shell -->
+    <!-- Chrome Mobile Tab Grid Switcher -->
+    <section id="tab-switcher" dir="rtl" aria-label="مدیریت تب‌ها" hidden>
+        <header class="ts-header">
+            <span class="ts-title" id="ts-title">۱ تب باز</span>
+            <div class="ts-actions">
+                <button type="button" class="ts-btn" id="ts-close-all">بستن همه</button>
+                <button type="button" class="ts-btn primary" id="ts-new-tab">+ تب جدید</button>
+                <button type="button" class="ts-btn" id="ts-done">بستن</button>
+            </div>
+        </header>
+        <div class="ts-grid" id="ts-grid"></div>
+    </section>
 
     <dialog id="link-actions" dir="rtl" aria-labelledby="link-actions-title">
         <h2 id="link-actions-title">گزینه‌های لینک</h2>
@@ -262,18 +220,27 @@
         import { syncBrowserViewport } from '/__static/js/browser-viewport.js?v=ios-screen-bottom';
 
         const browserHomePath = '/__browser-home';
-        const TELEGRAM_APP_URL = "/__tg";
+        const TELEGRAM_APP_URL = '/__tg';
+        const RECENTS_KEY = 'gw_session_recents_v1';
 
         const metaThemeColor = document.getElementById('meta-theme-color');
         const darkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
         const input = document.getElementById('engine-input');
+        const omniboxClear = document.getElementById('omnibox-clear-btn');
+        const omniboxSecIcon = document.getElementById('omnibox-sec-icon');
         const engineBar = document.getElementById('__engine_bar__');
+        const mobileNavBar = document.getElementById('mobile-nav-bar');
         const browserShell = document.getElementById('browser-shell');
         const browserHome = document.getElementById('gateway-home');
         const searchForm = document.getElementById('gateway-search');
         const searchInput = searchForm.elements.namedItem('query');
         const tabsContainer = document.getElementById('tabs');
+        const tabCountBtn = document.getElementById('tab-count-btn');
+        const tabCountLabel = document.getElementById('tab-count-label');
+        const tabSwitcher = document.getElementById('tab-switcher');
+        const tsGrid = document.getElementById('ts-grid');
+        const tsTitle = document.getElementById('ts-title');
         const views = document.getElementById('views');
         const localError = document.getElementById('local-error');
         const loadFeedback = document.getElementById('load-feedback');
@@ -286,25 +253,88 @@
         const menuOpenTg = document.getElementById('menu-open-tg');
         const menuOpenTgLabel = document.getElementById('menu-open-tg-label');
         const menuReloadTg = document.getElementById('menu-reload-tg');
+        const menuDesktopSite = document.getElementById('menu-desktop-site');
+        const menuDesktopCheck = document.getElementById('menu-desktop-check');
+        const menuClearData = document.getElementById('menu-clear-data');
         const menuLockCover = document.getElementById('menu-lock-cover');
         const tgViewLayer = document.getElementById('tg-view-layer');
+        const recentsBox = document.getElementById('gateway-recents');
+        const recentsList = document.getElementById('gateway-recents-list');
 
         const tabs = [];
         let activeTab;
         let linkActionTarget;
         let isTgActive = false;
         let isStealthLocked = true;
+        let isDesktopMode = false;
+        let currentSearchEngine = localStorage.getItem('gw_search_engine') || 'https://duckduckgo.com/?q=';
+
+        const SEC_LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2.2" stroke="currentColor" stroke-width="1.7"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+        const SEC_SEARCH_SVG = '<svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
 
         function syncSystemStatusBar() {
-            const topHex = darkMediaQuery.matches ? '#212121' : '#f4f4f5';
+            const topHex = darkMediaQuery.matches
+                ? (isStealthLocked ? '#212121' : '#1b2220')
+                : (isStealthLocked ? '#f4f4f5' : '#f1f3f4');
             if (metaThemeColor) metaThemeColor.setAttribute('content', topHex);
             document.documentElement.style.backgroundColor = topHex;
             document.body.style.backgroundColor = topHex;
         }
-
         darkMediaQuery.addEventListener('change', syncSystemStatusBar);
         syncSystemStatusBar();
 
+        // Sync search engine selector chips
+        document.querySelectorAll('#gateway-engines .engine-chip').forEach((chip) => {
+            chip.classList.toggle('active', chip.dataset.engine === currentSearchEngine);
+            chip.addEventListener('click', () => {
+                currentSearchEngine = chip.dataset.engine;
+                try { localStorage.setItem('gw_search_engine', currentSearchEngine); } catch {}
+                document.querySelectorAll('#gateway-engines .engine-chip').forEach((c) => {
+                    c.classList.toggle('active', c === chip);
+                });
+            });
+        });
+
+        // Session recents (wiped on stealth lock)
+        function loadRecents() {
+            try { return JSON.parse(sessionStorage.getItem(RECENTS_KEY) || '[]'); } catch { return []; }
+        }
+        function addRecent(urlStr) {
+            try {
+                const u = new URL(urlStr);
+                if (!u.hostname) return;
+                const list = loadRecents().filter((x) => x.url !== urlStr);
+                list.unshift({ url: urlStr, host: u.hostname.replace(/^www\./, '') });
+                sessionStorage.setItem(RECENTS_KEY, JSON.stringify(list.slice(0, 6)));
+                renderRecents();
+            } catch {}
+        }
+        function renderRecents() {
+            const list = loadRecents();
+            recentsList.innerHTML = '';
+            recentsBox.hidden = list.length === 0;
+            for (const item of list) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'recent-pill';
+                btn.textContent = item.host;
+                btn.title = item.url;
+                btn.addEventListener('click', () => navigateTo(item.url));
+                recentsList.appendChild(btn);
+            }
+        }
+        document.getElementById('gateway-clear-recents')?.addEventListener('click', () => {
+            try { sessionStorage.removeItem(RECENTS_KEY); } catch {}
+            renderRecents();
+        });
+        renderRecents();
+
+        // Viewport layout sync (stealth calculator vs browser shell)
+        function clearCalculatorViewport(view) {
+            view.style.removeProperty('top');
+            view.style.removeProperty('bottom');
+            view.style.removeProperty('height');
+        }
         function syncViewportLayout() {
             const vv = window.visualViewport;
             const innerH = window.innerHeight;
@@ -324,7 +354,6 @@
             }
 
             if (isStealthLocked) {
-                // Keep the calculator's existing keyboard and MathLive layout.
                 const kbOpen = height < innerH - 80;
                 if (window.scrollY > 0 || document.documentElement.scrollTop > 0 || document.body.scrollTop > 0) {
                     window.scrollTo(0, 0);
@@ -344,19 +373,10 @@
                 } else {
                     clearCalculatorViewport(view);
                 }
-                view.contentWindow?.postMessage({
-                    type: 'ENGINE_VIEWPORT', height, offsetTop: top, kbOpen
-                }, location.origin);
+                view.contentWindow?.postMessage({ type: 'ENGINE_VIEWPORT', height, offsetTop: top, kbOpen }, location.origin);
                 return;
             }
-
             syncBrowserViewport(browserShell);
-        }
-
-        function clearCalculatorViewport(view) {
-            view.style.removeProperty('top');
-            view.style.removeProperty('bottom');
-            view.style.removeProperty('height');
         }
 
         let viewportFrame = null;
@@ -368,14 +388,11 @@
                 syncViewportLayout();
             });
         }
-
         function settleViewportLayout() {
             queueViewportLayout();
             clearTimeout(viewportSettleTimer);
-            // WebKit can report the old geometry during keyboard animation.
             viewportSettleTimer = setTimeout(queueViewportLayout, 350);
         }
-
         window.visualViewport?.addEventListener('resize', queueViewportLayout);
         window.visualViewport?.addEventListener('scroll', queueViewportLayout);
         window.addEventListener('resize', settleViewportLayout);
@@ -389,21 +406,27 @@
         const loadMessages = {
             idle: '',
             loading: 'در حال بارگذاری…',
-            slow: 'بارگذاری بیش از حد معمول طول کشیده؛ هنوز منتظریم.',
-            done: 'بارگذاری کامل شد.',
+            slow: 'در حال بارگذاری…',
+            done: '',
             error: 'بارگذاری با خطا روبه‌رو شد.'
         };
         const gatewayUnavailable = {
             title: 'ارتباط با Gateway برقرار نشد',
-            description: 'درخواست به خود Gateway نرسید یا Gateway پاسخ قابل‌خواندن برنگرداند.',
-            hint: 'اتصال اینترنت یا وضعیت اجرای Gateway را بررسی کن و دوباره تلاش کن.',
+            description: 'درخواست به Gateway نرسید یا پاسخ قابل‌خواندن برنگرداند.',
+            hint: 'اتصال اینترنت را بررسی کن و دوباره تلاش کن.',
             code: 'GATEWAY_UNAVAILABLE'
         };
         const frameUnavailable = {
             title: 'صفحه در Gateway نمایش داده نشد',
             description: 'مرورگر نتوانست صفحه را در این تب بارگذاری کند.',
-            hint: 'دوباره تلاش کن. اگر خطا تکرار شد، آدرس را مستقیم در مرورگر باز کن.',
+            hint: 'دوباره تلاش کن.',
             code: 'FRAME_LOAD_FAILED'
+        };
+        const invalidUrlIssue = {
+            title: 'آدرس معتبر نیست',
+            description: 'Gateway نتوانست آدرس واردشده را به یک نشانی وب تبدیل کند.',
+            hint: 'املای آدرس را بررسی کن و دوباره واردش کن.',
+            code: 'INVALID_URL'
         };
 
         let swRegisterPromise = null;
@@ -429,17 +452,7 @@
                         forceUpdate ? { scope: '/', updateViaCache: 'none' } : { scope: '/' }
                     );
                     if (forceUpdate || reg.waiting || reg.installing) {
-                        await Promise.race([reg.update(), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
-                    }
-                    const sw = reg.installing || reg.waiting;
-                    if (sw) {
-                        await new Promise((resolve) => {
-                            const done = () => resolve();
-                            setTimeout(done, 2000);
-                            sw.addEventListener('statechange', () => {
-                                if (sw.state === 'activated' || sw.state === 'redundant') done();
-                            });
-                        });
+                        await Promise.race([reg.update(), new Promise((r) => setTimeout(r, 1200))]).catch(() => {});
                     }
                     swReadyInSession = true;
                 } catch {} finally {
@@ -453,7 +466,7 @@
             ensureProxyServiceWorker();
             isStealthLocked = false;
             document.body.classList.remove('stealth-locked');
-            document.title = 'Gateway Engine Core';
+            document.title = 'Gateway Browser';
             syncSystemStatusBar();
             for (const tab of tabs) clearCalculatorViewport(tab.view);
             if (activeTab && !activeTab.url) {
@@ -465,7 +478,12 @@
 
         function panicLockToCover() {
             setMenuOpen(false);
+            setTabSwitcherOpen(false);
             if (isTgActive) setTelegramVisible(false);
+            try { sessionStorage.removeItem(RECENTS_KEY); } catch {}
+            document.cookie = '__gw_ua=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/';
+            isDesktopMode = false;
+            syncDesktopToggle();
             while (tabs.length > 1) {
                 const extra = tabs.pop();
                 clearLoad(extra.load);
@@ -476,8 +494,10 @@
                 activeTab = tabs[0];
                 clearLoad(activeTab.load);
                 activeTab.url = '';
+                activeTab.title = 'تب جدید';
                 activeTab.issue = null;
                 activeTab.label.textContent = 'تب جدید';
+                activeTab.badge.textContent = 'G';
                 activeTab.view.hidden = false;
                 activeTab.view.src = '/__newtab';
             }
@@ -500,6 +520,67 @@
             moreMenuBtn.setAttribute('aria-expanded', String(open));
         }
 
+        function syncDesktopToggle() {
+            menuDesktopSite.setAttribute('aria-checked', String(isDesktopMode));
+            menuDesktopCheck.textContent = isDesktopMode ? '✓' : '';
+        }
+
+        function setTabSwitcherOpen(open) {
+            if (open) renderTabSwitcher();
+            tabSwitcher.hidden = !open;
+        }
+
+        function renderTabSwitcher() {
+            tsTitle.textContent = `${tabs.length} تب باز`;
+            tsGrid.innerHTML = '';
+            tabs.forEach((tab) => {
+                const card = document.createElement('div');
+                card.className = 'ts-card' + (tab === activeTab ? ' active' : '');
+                let host = 'صفحهٔ شروع';
+                let initial = 'G';
+                if (tab.url) {
+                    try {
+                        host = new URL(tab.url).hostname.replace(/^www\./, '');
+                        initial = host[0] || 'W';
+                    } catch { host = tab.url; }
+                }
+
+                const head = document.createElement('div');
+                head.className = 'ts-card-head';
+                const ttl = document.createElement('span');
+                ttl.className = 'ts-card-title';
+                ttl.textContent = tab.title || tab.label.textContent || 'تب جدید';
+                const close = document.createElement('button');
+                close.type = 'button';
+                close.className = 'ts-card-close';
+                close.textContent = '×';
+                close.setAttribute('aria-label', 'بستن تب');
+                close.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    closeTab(tab);
+                    if (!tabSwitcher.hidden) renderTabSwitcher();
+                });
+                head.append(ttl, close);
+
+                const body = document.createElement('div');
+                body.className = 'ts-card-body';
+                const icon = document.createElement('div');
+                icon.className = 'ts-card-icon';
+                icon.textContent = initial;
+                const hostEl = document.createElement('span');
+                hostEl.className = 'ts-card-host';
+                hostEl.textContent = host;
+                body.append(icon, hostEl);
+
+                card.append(head, body);
+                card.addEventListener('click', () => {
+                    activateTab(tab);
+                    setTabSwitcherOpen(false);
+                });
+                tsGrid.appendChild(card);
+            });
+        }
+
         async function setTelegramVisible(visible) {
             isTgActive = visible;
             tgViewLayer.hidden = !visible;
@@ -512,7 +593,7 @@
                 if (!isTgActive || tgViewLayer.firstElementChild) return;
                 const frame = document.createElement('iframe');
                 const hasSw = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);
-                frame.src = hasSw ? "/k/" : TELEGRAM_APP_URL;
+                frame.src = hasSw ? '/k/' : TELEGRAM_APP_URL;
                 frame.title = 'Telegram';
                 frame.allow = 'microphone; camera; autoplay; clipboard-read; clipboard-write; fullscreen';
                 tgViewLayer.appendChild(frame);
@@ -542,19 +623,29 @@
             e.stopPropagation();
             setMenuOpen(moreMenu.hidden);
         });
-
-        menuOpenTg.addEventListener('click', () => {
+        menuOpenTg.addEventListener('click', () => { setMenuOpen(false); setTelegramVisible(!isTgActive); });
+        menuReloadTg.addEventListener('click', () => reloadTelegramApp());
+        menuLockCover.addEventListener('click', () => panicLockToCover());
+        document.getElementById('menu-new-tab').addEventListener('click', () => { setMenuOpen(false); createTab(); });
+        menuDesktopSite.addEventListener('click', () => {
+            isDesktopMode = !isDesktopMode;
+            document.cookie = `__gw_ua=${isDesktopMode ? 'desktop' : 'mobile'}; path=/; SameSite=Lax`;
+            syncDesktopToggle();
             setMenuOpen(false);
-            setTelegramVisible(!isTgActive);
+            if (activeTab?.url) navigateTo(activeTab.url, activeTab);
         });
-
-        menuReloadTg.addEventListener('click', () => {
-            reloadTelegramApp();
+        menuClearData.addEventListener('click', async () => {
+            setMenuOpen(false);
+            try { sessionStorage.removeItem(RECENTS_KEY); } catch {}
+            renderRecents();
+            clearGatewayCookies();
+            while (tabs.length > 1) closeTab(tabs[tabs.length - 1]);
+            navigateTo('MAIN');
         });
-
-        menuLockCover.addEventListener('click', () => {
-            panicLockToCover();
-        });
+        document.getElementById('menu-back').addEventListener('click', () => { setMenuOpen(false); goBack(); });
+        document.getElementById('menu-forward').addEventListener('click', () => { setMenuOpen(false); goForward(); });
+        document.getElementById('menu-reload').addEventListener('click', () => { setMenuOpen(false); doReload(); });
+        document.getElementById('menu-home').addEventListener('click', () => { setMenuOpen(false); navigateTo('MAIN'); });
 
         document.addEventListener('click', (e) => {
             if (!moreMenu.hidden && !moreMenu.contains(e.target) && e.target !== moreMenuBtn) {
@@ -562,11 +653,22 @@
             }
         });
 
+        tabCountBtn.addEventListener('click', () => setTabSwitcherOpen(true));
+        document.getElementById('ts-done').addEventListener('click', () => setTabSwitcherOpen(false));
+        document.getElementById('ts-new-tab').addEventListener('click', () => {
+            createTab();
+            setTabSwitcherOpen(false);
+        });
+        document.getElementById('ts-close-all').addEventListener('click', () => {
+            while (tabs.length > 1) closeTab(tabs[tabs.length - 1]);
+            navigateTo('MAIN');
+            setTabSwitcherOpen(false);
+        });
+
         function clearLoad(load) {
             clearTimeout(load.timer);
             load.request?.abort();
         }
-
         function startLoad(tab, phase, previousDocument = null) {
             clearLoad(tab.load);
             tab.issue = null;
@@ -580,7 +682,6 @@
             if (tab === activeTab) renderFeedback();
             return load;
         }
-
         function finishLoad(tab, status, message) {
             clearLoad(tab.load);
             const load = { status, message };
@@ -588,32 +689,71 @@
             if (status === 'done') {
                 load.timer = setTimeout(() => {
                     if (tab.load === load) finishLoad(tab, 'idle');
-                }, 1500);
+                }, 900);
             }
             if (tab === activeTab) renderFeedback();
         }
-
         function showLocalError(tab, issue, target) {
             tab.issue = { ...issue, address: target, retryTarget: issue.code === 'INVALID_URL' ? '' : target };
+            tab.title = issue.title;
             tab.label.textContent = issue.title;
             finishLoad(tab, 'error', issue.title);
         }
 
+        function updateOmniboxDisplay() {
+            const focused = document.activeElement === input;
+            const url = activeTab?.url || '';
+            if (focused) {
+                input.value = url;
+                omniboxClear.hidden = !input.value;
+            } else if (url) {
+                try {
+                    const u = new URL(url);
+                    input.value = u.hostname.replace(/^www\./, '') + (u.pathname === '/' && !u.search ? '' : u.pathname + u.search);
+                } catch {
+                    input.value = url;
+                }
+                omniboxClear.hidden = true;
+            } else {
+                input.value = '';
+                omniboxClear.hidden = true;
+            }
+            omniboxSecIcon.innerHTML = url ? SEC_LOCK_SVG : SEC_SEARCH_SVG;
+        }
+
+        input.addEventListener('focus', () => {
+            updateOmniboxDisplay();
+            requestAnimationFrame(() => { try { input.select(); } catch {} });
+        });
+        input.addEventListener('blur', () => {
+            setTimeout(updateOmniboxDisplay, 120);
+        });
+        input.addEventListener('input', () => {
+            omniboxClear.hidden = !input.value;
+        });
+        omniboxClear.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            input.value = '';
+            omniboxClear.hidden = true;
+            input.focus();
+        });
+
         function renderFeedback() {
-            const showBar = !isStealthLocked && !isTgActive &&
-                Boolean(activeTab.url || activeTab.load.status !== 'idle');
-            const showHome = !isStealthLocked && !isTgActive && !showBar;
+            const hasPage = Boolean(activeTab && (activeTab.url || activeTab.load.status !== 'idle'));
+            const showHome = !isStealthLocked && !isTgActive && !hasPage;
             browserHome.hidden = !showHome;
             browserShell.classList.toggle('home-active', showHome);
             browserShell.classList.toggle('telegram-active', isTgActive);
-            engineBar.style.display = showBar ? 'flex' : 'none';
+            engineBar.style.display = isStealthLocked ? 'none' : 'flex';
+            mobileNavBar.hidden = isStealthLocked || isTgActive || showHome;
+            tabCountLabel.textContent = String(tabs.length);
+
             if (isStealthLocked || isTgActive) return;
 
             const { load, issue } = activeTab;
-            engineBar.classList.toggle('has-load-feedback', load.status !== 'idle');
             loadFeedback.dataset.state = load.status;
             loadFeedback.style.setProperty('--load-offset', load.startedAt ? `-${Math.floor(performance.now() - load.startedAt)}ms` : '0ms');
-            const message = load.message || loadMessages[load.status];
+            const message = load.message || loadMessages[load.status] || '';
             if (loadMessage.textContent !== message) loadMessage.textContent = message;
             localError.hidden = !issue;
             activeTab.view.inert = !!issue;
@@ -641,6 +781,19 @@
             return target;
         }
 
+        function updateTabBadge(tab) {
+            if (!tab.url) {
+                tab.badge.textContent = 'G';
+                return;
+            }
+            try {
+                const host = new URL(tab.url).hostname.replace(/^www\./, '');
+                tab.badge.textContent = (host[0] || 'W').toUpperCase();
+            } catch {
+                tab.badge.textContent = 'W';
+            }
+        }
+
         function updateEngineBar(tab) {
             const load = tab.load;
             if (tab.issue || load.phase === 'resolve') return;
@@ -651,14 +804,19 @@
                 if (page.pathname === '/__newtab' || page.pathname === browserHomePath) {
                     if (load.phase === 'page') return;
                     tab.url = '';
+                    tab.title = 'تب جدید';
                     tab.label.textContent = 'تب جدید';
                     tab.issue = null;
+                    updateTabBadge(tab);
                     finishLoad(tab, 'idle');
                 } else if (page.pathname.startsWith('/__p/')) {
                     tab.url = unwrapTarget(page.href);
-                    tab.label.textContent = doc.title || tab.url;
+                    tab.title = doc?.title || tab.url;
+                    tab.label.textContent = tab.title;
                     tab.issue = null;
-                    const errorCode = doc.querySelector('meta[name="gateway-error"]')?.content;
+                    updateTabBadge(tab);
+                    addRecent(tab.url);
+                    const errorCode = doc?.querySelector('meta[name="gateway-error"]')?.content;
                     const upstreamStatus = tab.view.contentWindow.performance.getEntriesByType('navigation')[0]?.responseStatus;
                     if (errorCode) {
                         doc.querySelector('[data-gateway-retry]')?.addEventListener('click', (event) => {
@@ -667,7 +825,7 @@
                         });
                         finishLoad(tab, 'error', `بارگذاری ناموفق بود · ${errorCode}`);
                     } else if (upstreamStatus >= 400) {
-                        finishLoad(tab, 'error', `سایت مقصد خطا برگرداند · HTTP ${upstreamStatus}`);
+                        finishLoad(tab, 'error', `HTTP ${upstreamStatus}`);
                     } else {
                         finishLoad(tab, 'done');
                     }
@@ -681,7 +839,7 @@
         }
 
         function syncBar() {
-            input.value = activeTab.url;
+            updateOmniboxDisplay();
             renderFeedback();
         }
 
@@ -704,11 +862,22 @@
             const view = document.createElement('iframe');
             view.className = 'gateway-view';
             view.title = 'Gateway content';
-            view.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-downloads');
+            view.setAttribute(
+                'sandbox',
+                'allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox allow-pointer-lock allow-orientation-lock allow-presentation allow-storage-access-by-user-activation'
+            );
+            view.setAttribute(
+                'allow',
+                'fullscreen; autoplay; clipboard-read; clipboard-write; picture-in-picture; encrypted-media; accelerometer; gyroscope; microphone; camera; geolocation; web-share'
+            );
             view.src = isStealthLocked ? '/__newtab' : browserHomePath;
+
             const button = document.createElement('div');
             button.className = 'tab';
             button.setAttribute('role', 'tab');
+            const badge = document.createElement('span');
+            badge.className = 'tab-badge';
+            badge.textContent = 'G';
             const label = document.createElement('span');
             label.className = 'tab-label';
             label.textContent = 'تب جدید';
@@ -717,20 +886,27 @@
             close.className = 'close-tab';
             close.setAttribute('aria-label', 'بستن تب');
             close.textContent = '×';
-            button.append(label, close);
-            const tab = { view, button, label, url: '', issue: null, load: { status: 'idle' } };
+            button.append(badge, label, close);
+
+            const tab = { view, button, badge, label, title: 'تب جدید', url: '', issue: null, load: { status: 'idle' } };
             tabs.push(tab);
             tabsContainer.append(button);
             views.append(view);
+
             button.addEventListener('click', () => activateTab(tab));
-            button.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activateTab(tab); } });
+            button.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activateTab(tab); }
+            });
             close.addEventListener('click', (event) => { event.stopPropagation(); closeTab(tab); });
             view.addEventListener('load', () => {
                 updateEngineBar(tab);
                 syncViewportLayout();
             });
-            if (activate || !activeTab) activateTab(tab); else view.hidden = true;
+
+            if (activate || !activeTab) activateTab(tab);
+            else view.hidden = true;
             if (target) navigateTo(target, tab);
+            else renderFeedback();
             return tab;
         }
 
@@ -743,80 +919,82 @@
             tab.button.remove();
             if (!tabs.length) createTab();
             else if (tab === activeTab) activateTab(tabs[Math.min(index, tabs.length - 1)]);
+            else renderFeedback();
         }
 
-        async function clearGatewayCookies() {
-            for (let batch = 0; batch < 25; batch++) {
-                const response = await fetch('/__engine/clear-cookies', { method: 'POST', cache: 'no-store' });
-                if (!response.ok || response.headers.get('X-Gateway-Cookies-Remaining') !== '1') break;
+        function clearGatewayCookies() {
+            if (!document.cookie) return;
+            fetch('/__engine/clear-cookies', { method: 'POST', cache: 'no-store' }).catch(() => {});
+        }
+        clearGatewayCookies();
+
+        function resolveTargetLocally(raw) {
+            const value = String(raw || '').trim();
+            if (!value || value === 'MAIN') return { url: isStealthLocked ? '/__newtab' : browserHomePath };
+            let candidate = value;
+            if (!/^https?:\/\//i.test(candidate)) {
+                if (/^[a-z0-9-]+(\.[a-z0-9-]+)+([/:?#].*)?$/i.test(candidate) && !/\s/.test(candidate)) {
+                    candidate = 'https://' + candidate;
+                } else {
+                    candidate = currentSearchEngine + encodeURIComponent(candidate);
+                }
             }
+            const parsed = new URL(candidate);
+            if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+                throw new Error('Unsupported protocol');
+            }
+            return { url: '/__p/' + parsed.href, displayUrl: parsed.href };
         }
-
-        let clearingCookies = clearGatewayCookies().catch(() => {});
 
         async function navigateTo(target, tab = activeTab) {
-            await clearingCookies;
             if (typeof target !== 'string') return;
             target = unwrapTarget(target).trim();
             if (!target) return;
+            if (isTgActive) setTelegramVisible(false);
             if (target === 'MAIN') {
+                tab.url = '';
+                tab.title = 'تب جدید';
+                tab.label.textContent = 'تب جدید';
+                updateTabBadge(tab);
                 startLoad(tab, 'home', tab.view.contentDocument);
                 tab.view.src = isStealthLocked ? '/__newtab' : browserHomePath;
+                if (tab === activeTab) syncBar();
                 return;
             }
-            tab.url = target;
-            const load = startLoad(tab, 'resolve');
-            const request = new AbortController();
-            load.request = request;
-            const deadline = setTimeout(() => request.abort(), 20000);
-            if (tab === activeTab) syncBar();
+
+            let resolved;
             try {
-                const res = await fetch('/__engine/set-target', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ target }),
-                    signal: request.signal
-                });
-                const data = await res.json();
-                if (tab.load !== load || !tabs.includes(tab)) return;
-                if (!res.ok || !data.success) {
-                    showLocalError(tab, data.error || gatewayUnavailable, target);
-                    return;
-                }
-                if (typeof data.url !== 'string' || !data.url.startsWith('/__p/')) throw new Error('Missing proxy URL');
-                tab.url = unwrapTarget(data.displayUrl || target);
-                const next = new URL(data.url, location.origin);
-                const current = tab.view.contentDocument?.URL;
-                if (current && current.split('#')[0] === next.href.split('#')[0] &&
-                    (current !== next.href || next.hash) &&
-                    !tab.view.contentDocument.querySelector('meta[name="gateway-error"]')) {
-                    tab.view.src = data.url;
-                    finishLoad(tab, 'done');
-                    if (tab === activeTab) syncBar();
-                    return;
-                }
-                tab.label.textContent = tab.url;
-                load.phase = 'page';
-                load.previousDocument = tab.view.contentDocument;
-                if (tab === activeTab) syncBar();
-                tab.view.src = data.url;
+                resolved = resolveTargetLocally(target);
             } catch {
-                if (tab.load === load && tabs.includes(tab)) showLocalError(tab, gatewayUnavailable, target);
-            } finally {
-                clearTimeout(deadline);
-                if (tab.load === load) load.request = null;
+                tab.url = target;
+                showLocalError(tab, invalidUrlIssue, target);
+                if (tab === activeTab) syncBar();
+                return;
             }
+
+            tab.url = resolved.displayUrl || target;
+            updateTabBadge(tab);
+            const load = startLoad(tab, 'page', tab.view.contentDocument);
+            tab.label.textContent = tab.url;
+            if (tab === activeTab) syncBar();
+
+            const next = new URL(resolved.url, location.origin);
+            const current = tab.view.contentDocument?.URL;
+            if (
+                current &&
+                current.split('#')[0] === next.href.split('#')[0] &&
+                (current !== next.href || next.hash) &&
+                !tab.view.contentDocument.querySelector('meta[name="gateway-error"]')
+            ) {
+                tab.view.src = resolved.url;
+                finishLoad(tab, 'done');
+                if (tab === activeTab) syncBar();
+                return;
+            }
+            tab.view.src = resolved.url;
         }
 
-        document.getElementById('engine-form').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const target = input.value.trim();
-            if (!target) return;
-            input.blur();
-            navigateTo(target);
-        });
-
-        document.getElementById('back-button').addEventListener('click', () => {
+        function goBack() {
             const tab = activeTab;
             if (tab.issue || tab.load.phase === 'resolve') {
                 tab.issue = null;
@@ -826,18 +1004,14 @@
             }
             if (tab.load.phase === 'page') finishLoad(tab, 'idle');
             try { tab.view.contentWindow.history.back(); } catch {}
-        });
-
-        document.getElementById('forward-button').addEventListener('click', () => {
+        }
+        function goForward() {
             const tab = activeTab;
             if (tab.load.phase === 'page') finishLoad(tab, 'idle');
             try { tab.view.contentWindow.history.forward(); } catch {}
-        });
-
-        document.getElementById('reload-button').addEventListener('click', async () => {
+        }
+        function doReload() {
             const tab = activeTab;
-            clearingCookies = clearGatewayCookies().catch(() => {});
-            await clearingCookies;
             if (tab.issue || tab.load.status === 'error' || (tab.url && tab.load.phase)) {
                 navigateTo(tab.url, tab);
                 return;
@@ -848,9 +1022,25 @@
             } catch {
                 showLocalError(tab, frameUnavailable, tab.url);
             }
-        });
+        }
 
+        document.getElementById('engine-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const target = input.value.trim();
+            if (!target) return;
+            input.blur();
+            navigateTo(target);
+        });
+        document.getElementById('back-button').addEventListener('click', goBack);
+        document.getElementById('forward-button').addEventListener('click', goForward);
+        document.getElementById('reload-button').addEventListener('click', doReload);
         document.getElementById('home-button').addEventListener('click', () => navigateTo('MAIN'));
+        document.getElementById('m-back-btn').addEventListener('click', goBack);
+        document.getElementById('m-forward-btn').addEventListener('click', goForward);
+        document.getElementById('m-reload-btn').addEventListener('click', doReload);
+        document.getElementById('m-home-btn').addEventListener('click', () => navigateTo('MAIN'));
+        document.getElementById('m-newtab-btn').addEventListener('click', () => createTab());
+
         searchForm.addEventListener('submit', (event) => {
             event.preventDefault();
             const target = searchInput.value.trim();
@@ -862,7 +1052,6 @@
             const shortcut = event.target.closest('button[data-target]');
             if (shortcut) navigateTo(shortcut.dataset.target);
         });
-
         document.getElementById('new-tab-button').addEventListener('click', () => createTab());
         localError.querySelector('[data-gateway-retry]').addEventListener('click', (event) => {
             event.preventDefault();
@@ -878,15 +1067,100 @@
         });
 
         function handleShortcut(e) {
-            if (e.key === 'Escape' && !isStealthLocked) { e.preventDefault(); panicLockToCover(); return; }
+            if (e.key === 'Escape' && !isStealthLocked) {
+                if (!tabSwitcher.hidden) { setTabSwitcherOpen(false); return; }
+                e.preventDefault();
+                panicLockToCover();
+                return;
+            }
             if (!(e.ctrlKey || e.metaKey)) return;
             if (e.key.toLowerCase() === 't') { e.preventDefault(); createTab(); }
             else if (e.key.toLowerCase() === 'w') { e.preventDefault(); closeTab(activeTab); }
-            else if (e.key === 'Tab') { e.preventDefault(); const i = tabs.indexOf(activeTab); activateTab(tabs[(i + (e.shiftKey ? -1 : 1) + tabs.length) % tabs.length]); }
+            else if (e.key.toLowerCase() === 'l') { e.preventDefault(); input.focus(); }
+            else if (e.key === 'Tab') {
+                e.preventDefault();
+                const i = tabs.indexOf(activeTab);
+                activateTab(tabs[(i + (e.shiftKey ? -1 : 1) + tabs.length) % tabs.length]);
+            }
         }
         window.addEventListener('keydown', handleShortcut);
 
+        // Top-level history back shield for iOS PWA / Telegram
+        (function installShellHistoryGuard() {
+            try {
+                if (!history.state || !history.state.__gwShellBase) {
+                    history.replaceState({ __gwShellBase: 1 }, '', location.href);
+                    history.pushState({ __gwShellActive: 1 }, '', location.href);
+                }
+                window.addEventListener('popstate', (ev) => {
+                    if (ev.state && ev.state.__gwShellBase) {
+                        history.pushState({ __gwShellActive: 1 }, '', location.href);
+                    }
+                });
+            } catch {}
+        })();
+
         window.addEventListener('message', (e) => {
+            if (e.origin === location.origin && e.data && e.data.type === 'GW_DOWNLOAD_BLOB' && (e.data.blob || e.data.buffer)) {
+                try {
+                    const blob = e.data.blob instanceof Blob
+                        ? e.data.blob
+                        : new Blob([e.data.buffer], { type: e.data.mime || 'application/octet-stream' });
+                    const fileName = e.data.name || 'telegram-file';
+                    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                    if (!isIOS) {
+                        const topUrl = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = topUrl;
+                        a.download = fileName;
+                        a.style.display = 'none';
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        setTimeout(() => { try { URL.revokeObjectURL(topUrl); } catch {} }, 60000);
+                        return;
+                    }
+                    const oldBar = document.getElementById('gw-ios-dl-bar');
+                    if (oldBar) oldBar.remove();
+                    const sizeKB = Math.max(1, Math.round(blob.size / 1024));
+                    const sizeLabel = sizeKB >= 1024 ? (sizeKB / 1024).toFixed(1) + ' MB' : sizeKB + ' KB';
+                    const bar = document.createElement('div');
+                    bar.id = 'gw-ios-dl-bar';
+                    bar.dir = 'rtl';
+                    bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,12px) + 12px);z-index:2147483647;background:rgba(24,26,32,0.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#fff;border:1px solid rgba(255,255,255,0.14);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 12px 32px rgba(0,0,0,0.45);font-family:Gateway Vazirmatn,-apple-system,sans-serif;';
+                    const info = document.createElement('div');
+                    info.style.cssText = 'flex:1;min-width:0;';
+                    const title = document.createElement('div');
+                    title.textContent = fileName;
+                    title.style.cssText = 'font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:right;';
+                    const sub = document.createElement('div');
+                    sub.textContent = 'فایل آماده ذخیره است (' + sizeLabel + ')';
+                    sub.style.cssText = 'font-size:11px;color:#9ca3af;margin-top:2px;';
+                    info.append(title, sub);
+                    const saveBtn = document.createElement('button');
+                    saveBtn.type = 'button';
+                    saveBtn.textContent = 'ذخیره / اشتراک';
+                    saveBtn.style.cssText = 'background:#2b7fff;color:#fff;border:none;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:600;font-family:inherit;white-space:nowrap;cursor:pointer;';
+                    saveBtn.onclick = async () => {
+                        try {
+                            const file = new File([blob], fileName, { type: blob.type || 'application/octet-stream' });
+                            if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+                                await navigator.share({ files: [file], title: fileName });
+                                bar.remove();
+                            }
+                        } catch {}
+                    };
+                    const closeBtn = document.createElement('button');
+                    closeBtn.type = 'button';
+                    closeBtn.textContent = '✕';
+                    closeBtn.style.cssText = 'background:transparent;color:#9ca3af;border:none;font-size:16px;padding:4px 6px;cursor:pointer;';
+                    closeBtn.onclick = () => bar.remove();
+                    bar.append(info, saveBtn, closeBtn);
+                    document.body.appendChild(bar);
+                } catch {}
+                return;
+            }
+
             const tab = tabs.find((item) => item.view.contentWindow === e.source);
             if (!tab || !e.data) return;
             if (e.data.type === 'ENGINE_RESET_SCROLL' && e.origin === location.origin) {
@@ -905,8 +1179,9 @@
                     }
                 } catch {}
             } else if (e.data.type === 'ENGINE_URL') {
-                if (tab.issue || tab.load.phase) return;
+                if (tab.issue) return;
                 tab.url = unwrapTarget(e.data.target);
+                updateTabBadge(tab);
                 tab.label.textContent = tab.url;
                 if (tab === activeTab) syncBar();
             } else if (e.data.type === 'ENGINE_NAV') {
@@ -927,6 +1202,7 @@
                 handleShortcut({ ...e.data, preventDefault() {} });
             }
         });
+
         createTab();
     </script>
 </body>

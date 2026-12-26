@@ -8,7 +8,7 @@
     <title>GraphCalc</title>
     <link rel="stylesheet" href="/__static/css/persian-font.css">
     <link rel="stylesheet" href="/__static/css/style.css">
-    <link rel="stylesheet" href="/__static/css/graphcalc.css?v=gc2">
+    <link rel="stylesheet" href="/__static/css/graphcalc.css?v=gc3">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive/mathlive-fonts.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive/mathlive-static.css">
     <script id="mathlive-script" defer src="https://cdn.jsdelivr.net/npm/mathlive/mathlive.min.js"></script>
@@ -253,7 +253,7 @@
         } else {
             coverSheet.hidden = false;
             browserHome.hidden = true;
-            import('/__static/js/graphcalc/ui.js?v=gc2').then(({ initGraphCalcUI }) => initGraphCalcUI());
+            import('/__static/js/graphcalc.bundle.js?v=gc3').then(({ initGraphCalcUI }) => initGraphCalcUI());
         }
 
         function requestUnlock() {
