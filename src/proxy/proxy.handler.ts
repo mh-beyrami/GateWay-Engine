@@ -93,15 +93,18 @@ export const validateProxyNavigation: RequestHandler = (req, res, next) => {
 };
 
 const proxifyResource = (value: string, base: URL): string => {
+    const decoded = String(value || '')
+        .replace(/&amp;/gi, '&')
+        .trim();
     if (
-        !value ||
-        /^(?:data:|blob:|javascript:|mailto:|tel:|about:|#)/i.test(value) ||
-        SYSTEM_PREFIXES.some((prefix) => value.startsWith(prefix))
+        !decoded ||
+        /^(?:data:|blob:|javascript:|mailto:|tel:|about:|#)/i.test(decoded) ||
+        SYSTEM_PREFIXES.some((prefix) => decoded.startsWith(prefix))
     ) {
         return value;
     }
     try {
-        const clean = value.startsWith('//') ? `https:${value}` : value;
+        const clean = decoded.startsWith('//') ? `https:${decoded}` : decoded;
         const resolved = new URL(clean, base);
         return resolved.protocol === 'http:' || resolved.protocol === 'https:'
             ? `${proxiedPath}${resolved.href}`
@@ -180,11 +183,12 @@ const rewriteHtmlPaths = (html: string, target: URL): string => {
         .replace(/\bping\s*=\s*(["']).*?\1/gi, '')
         .replace(/\bintegrity\s*=\s*(["']).*?\1/gi, '')
         .replace(/\bnonce\s*=\s*(["']).*?\1/gi, '')
+        .replace(/\breferrerpolicy\s*=\s*(["']).*?\1/gi, '')
         .replace(/\bcrossorigin(?:\s*=\s*(["']).*?\1)?/gi, '');
 
-    // Rewrite URL attributes (src, href, action, formaction, poster, data-src, data-lazy-src)
+    // Rewrite URL attributes (including lazy-loaded thumbnail attributes)
     result = result.replace(
-        /(\s(?:src|href|action|formaction|poster|data-src|data-lazy-src)\s*=\s*)(["'])\s*([^"']*?)\s*\2/gi,
+        /(\s(?:src|href|action|formaction|poster|data-src|data-lazy-src|data-original|data-thumb|data-poster|data-bg|data-background|data-background-image|data-image|data-echo)\s*=\s*)(["'])\s*([^"']*?)\s*\2/gi,
         (match, prefix: string, quote: string, val: string) => {
             if (!val || /^(?:data:|blob:|javascript:|mailto:|tel:|about:|#)/i.test(val)) return match;
             if (SYSTEM_PREFIXES.some((p) => val.startsWith(p))) return match;
@@ -316,6 +320,22 @@ const applyCorsHeaders = (req: Request, expressRes: Response) => {
     }
 };
 
+const isM3u8Response = (target: URL, contentType: string): boolean =>
+    contentType.includes('mpegurl') || /\.m3u8(?:[?#]|$)/i.test(target.pathname + target.search);
+
+const rewriteM3u8 = (playlist: string, target: URL): string =>
+    playlist
+        .split(/\r?\n/)
+        .map((line) => {
+            const trimmed = line.trim();
+            if (!trimmed) return line;
+            if (trimmed.startsWith('#')) {
+                return line.replace(/\bURI\s*=\s*"([^"]+)"/gi, (_m, uri: string) => `URI="${proxifyResource(uri, target)}"`);
+            }
+            return proxifyResource(trimmed, target);
+        })
+        .join('\n');
+
 const interceptTextResponse = responseInterceptor(async (responseBuffer, proxyRes, req: Request, res) => {
     const target = getTargetUrl(req);
     if (!target) return responseBuffer;
@@ -333,6 +353,9 @@ const interceptTextResponse = responseInterceptor(async (responseBuffer, proxyRe
     if (contentType.includes('text/html')) {
         expressRes.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
         return Buffer.from(rewriteResponse(responseBuffer.toString('utf8'), target), 'utf8');
+    }
+    if (isM3u8Response(target, contentType)) {
+        return Buffer.from(rewriteM3u8(responseBuffer.toString('utf8'), target), 'utf8');
     }
     if (isJsContentType(contentType)) {
         if (responseBuffer.byteLength > maxJsRewriteBytes) {
@@ -477,6 +500,7 @@ function createProtocolProxy(agent: http.Agent | https.Agent) {
                     ((status >= 200 && status < 300 && status !== 204 && status !== 205 && status !== 206) || interactiveError) &&
                     (contentType.includes('text/html') ||
                         contentType.includes('text/css') ||
+                        isM3u8Response(target, contentType) ||
                         isJsContentType(contentType));
 
                 if (shouldInterceptText) {

@@ -24,7 +24,18 @@ app.use('/__static', express.static(path.join(process.cwd(), 'public'), {
 }));
 
 app.use('/__p', (req, res, next) => {
-    if (isBlockedAdUrl(req.originalUrl.slice('/__p/'.length))) return res.status(204).end();
+    const targetRaw = req.originalUrl.slice('/__p/'.length);
+    if (isBlockedAdUrl(targetRaw)) {
+        const dest = req.get('sec-fetch-dest') || '';
+        const accept = (req.get('accept') || '').toLowerCase();
+        if (dest === 'script' || /\.js(?:[?#]|$)/i.test(targetRaw)) {
+            return res.status(200).type('application/javascript').send('/* blocked */');
+        }
+        if (accept.includes('xml') || /vast|vmap|\.xml(?:[?#]|$)/i.test(targetRaw)) {
+            return res.status(200).type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><VAST version="3.0"/>');
+        }
+        return res.status(204).end();
+    }
     next();
 }, validateProxyNavigation, proxyHandler);
 

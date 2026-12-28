@@ -273,18 +273,34 @@ export function getInjectedRuntimeScript(currentUrl: string): string {
         } catch {}
     }
 
-    // ---- Window.open: allow genuine user-activated popups inside new Gateway tabs, block ad pop-unders ----
+    // ---- Window.open: allow genuine user-activated popups inside new Gateway tabs,
+    // and return a harmless dummy window for blocked pop-unders so Play-button JS doesn't crash ----
+    function makeDummyWindow() {
+        const noop = () => {};
+        const dummyDoc = { open: noop, write: noop, writeln: noop, close: noop };
+        return {
+            closed: false,
+            opener: window,
+            focus: noop,
+            blur: noop,
+            close: noop,
+            postMessage: noop,
+            document: dummyDoc,
+            location: { set href(v) { navigateInFrame(v, false); }, assign: noop, replace: noop },
+        };
+    }
+
     window.open = function (url, target, _features) {
         const isActive = navigator.userActivation ? navigator.userActivation.isActive : false;
-        if (!url || !isActive) return null;
+        if (!url || !isActive) return makeDummyWindow();
         const resolved = resolveUrl(String(url));
-        if (!resolved || !(resolved.startsWith('http://') || resolved.startsWith('https://'))) return null;
+        if (!resolved || !(resolved.startsWith('http://') || resolved.startsWith('https://'))) return makeDummyWindow();
         if (target === '_self' || target === '_top' || target === '_parent') {
             navigateInFrame(resolved, false);
             return window;
         }
         shellNotify({ type: 'ENGINE_NEW_TAB', target: resolved, activate: true }, '*');
-        return { closed: false, focus() {}, close() {}, blur() {}, location: { set href(v) { navigateInFrame(v, false); } } };
+        return makeDummyWindow();
     };
     void realOpen;
 
@@ -307,13 +323,16 @@ export function getInjectedRuntimeScript(currentUrl: string): string {
     }
 
     // ---- Prototype-level DOM URL Attribute & Property Hooks ----
-    const URL_ATTRS = new Set(['src', 'href', 'action', 'poster', 'data', 'formaction']);
-    const SRCSET_ATTRS = new Set(['srcset', 'imagesrcset']);
+    const URL_ATTRS = new Set([
+        'src', 'href', 'action', 'poster', 'data', 'formaction',
+        'data-src', 'data-lazy-src', 'data-original', 'data-thumb', 'data-poster', 'data-bg', 'data-background', 'data-background-image', 'data-image', 'data-echo',
+    ]);
+    const SRCSET_ATTRS = new Set(['srcset', 'imagesrcset', 'data-srcset']);
 
     Element.prototype.setAttribute = function (name, value) {
         const lower = String(name).toLowerCase();
         if (typeof value === 'string') {
-            if (lower === 'integrity' || lower === 'nonce') return;
+            if (lower === 'integrity' || lower === 'nonce' || lower === 'referrerpolicy') return;
             if (URL_ATTRS.has(lower)) {
                 return realSetAttribute.call(this, name, proxify(value));
             }
@@ -326,6 +345,29 @@ export function getInjectedRuntimeScript(currentUrl: string): string {
         }
         return realSetAttribute.call(this, name, value);
     };
+
+    // Hook JS-assigned style.backgroundImage / style.background / style.setProperty (common for thumbnails!)
+    try {
+        const styleProto = CSSStyleDeclaration.prototype;
+        const origSetProp = styleProto.setProperty;
+        styleProto.setProperty = function (prop, value, priority) {
+            const nextVal = typeof value === 'string' && value.includes('url(') ? proxifyCssUrls(value) : value;
+            return origSetProp.call(this, prop, nextVal, priority);
+        };
+        for (const cssProp of ['backgroundImage', 'background', 'listStyleImage', 'borderImageSource', 'maskImage', 'webkitMaskImage']) {
+            const d = Object.getOwnPropertyDescriptor(styleProto, cssProp);
+            if (d?.set && d.configurable) {
+                Object.defineProperty(styleProto, cssProp, {
+                    configurable: true,
+                    enumerable: d.enumerable,
+                    get: d.get,
+                    set(v) {
+                        return d.set.call(this, typeof v === 'string' && v.includes('url(') ? proxifyCssUrls(v) : v);
+                    },
+                });
+            }
+        }
+    } catch {}
 
     Element.prototype.setAttributeNS = function (ns, name, value) {
         const lower = String(name).toLowerCase();
@@ -531,13 +573,23 @@ export function getInjectedRuntimeScript(currentUrl: string): string {
                 realSetAttribute.call(el, 'data', proxify(d));
             }
         }
+        for (const attr of ['data-src', 'data-lazy-src', 'data-original', 'data-thumb', 'data-poster', 'data-bg', 'data-background', 'data-background-image', 'data-image', 'data-echo']) {
+            const dv = el.getAttribute(attr);
+            if (dv && !isIgnored(dv) && !dv.startsWith(proxyPrefix) && !systemPrefixes.some((p) => dv.startsWith(p))) {
+                realSetAttribute.call(el, attr, proxify(dv));
+            }
+        }
+        const dss = el.getAttribute('data-srcset');
+        if (dss && !dss.includes(proxyPrefix)) {
+            realSetAttribute.call(el, 'data-srcset', proxifySrcset(dss));
+        }
         const st = el.getAttribute('style');
         if (st && st.includes('url(') && !st.includes(proxyPrefix)) {
             realSetAttribute.call(el, 'style', proxifyCssUrls(st));
         }
     }
 
-    const DYNAMIC_SEL = 'img, source, script, iframe, video, audio, link, a[href], form[action], embed, object, track, [style*="url("]';
+    const DYNAMIC_SEL = 'img, source, script, iframe, video, audio, link, a[href], form[action], embed, object, track, [data-src], [data-original], [data-thumb], [data-bg], [style*="url("]';
     try {
         new MutationObserver((mutations) => {
             for (const m of mutations) {
@@ -557,7 +609,7 @@ export function getInjectedRuntimeScript(currentUrl: string): string {
             subtree: true,
             childList: true,
             attributes: true,
-            attributeFilter: ['src', 'srcset', 'href', 'action', 'poster', 'data', 'style'],
+            attributeFilter: ['src', 'srcset', 'href', 'action', 'poster', 'data', 'style', 'data-src', 'data-lazy-src', 'data-original', 'data-thumb', 'data-bg', 'data-srcset'],
         });
     } catch {}
 
