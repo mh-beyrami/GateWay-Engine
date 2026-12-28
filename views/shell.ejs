@@ -15,8 +15,8 @@
     <link rel="manifest" id="app-manifest" href="/manifest.webmanifest?v=4">
     <title>GraphCalc</title>
     <link rel="stylesheet" href="/__static/css/persian-font.css">
-    <link rel="stylesheet" href="/__static/css/shell.css?v=chrome2">
-    <link rel="stylesheet" href="/__static/css/browser-home.css?v=chrome1">
+    <link rel="stylesheet" href="/__static/css/shell.css?v=saved5">
+    <link rel="stylesheet" href="/__static/css/browser-home.css?v=saved4">
     <link rel="stylesheet" href="/__static/css/error.css">
     <style>
         :root {
@@ -80,21 +80,19 @@
     </style>
 </head>
 <body class="stealth-locked">
-    <div id="browser-shell">
-        <!-- Desktop Tab Strip -->
+    <div id="browser-shell" dir="rtl">
         <div id="tab-strip" role="tablist" aria-label="تب‌ها">
             <div id="tabs"></div>
             <button id="new-tab-button" type="button" aria-label="تب جدید" title="تب جدید (Ctrl+T)">+</button>
         </div>
 
-        <!-- Chrome-Style Top Omnibox Bar -->
         <div id="__engine_bar__">
             <div class="chrome-nav-group desktop-only">
                 <button type="button" class="chrome-icon-btn" id="back-button" aria-label="بازگشت" title="بازگشت">
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m0 0-6-6m6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
                 <button type="button" class="chrome-icon-btn" id="forward-button" aria-label="جلو" title="جلو">
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m0 0-6-6m6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
                 <button type="button" class="chrome-icon-btn" id="reload-button" aria-label="بارگذاری مجدد" title="بارگذاری مجدد">
                     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M20 12a8 8 0 1 0-2.34 5.66" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -110,6 +108,9 @@
                     <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
                 </span>
                 <input type="text" id="engine-input" dir="auto" placeholder="جست‌وجو یا وارد کردن آدرس..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="جست‌وجو یا وارد کردن آدرس">
+                <button type="button" class="omnibox-star-btn" id="omnibox-star-btn" aria-label="بوکمارک" title="افزودن به بوکمارک" hidden>
+                    <svg viewBox="0 0 24 24" fill="none"><path d="m12 3.5 2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6L3.3 9.9l6-.9L12 3.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                </button>
                 <button type="button" class="omnibox-clear-btn" id="omnibox-clear-btn" aria-label="پاک کردن" hidden>×</button>
             </form>
 
@@ -127,14 +128,34 @@
                 </button>
                 <div id="more-menu" role="menu" dir="rtl" hidden>
                     <div class="menu-quick-row">
-                        <button type="button" id="menu-back" title="بازگشت"><svg viewBox="0 0 24 24" fill="none"><path d="M19 12H5m0 0 6-6m-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-                        <button type="button" id="menu-forward" title="جلو"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14m0 0-6-6m6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                        <button type="button" id="menu-back" title="بازگشت"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14m0 0-6-6m6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                        <button type="button" id="menu-forward" title="جلو"><svg viewBox="0 0 24 24" fill="none"><path d="M19 12H5m0 0 6-6m-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                         <button type="button" id="menu-reload" title="بارگذاری مجدد"><svg viewBox="0 0 24 24" fill="none"><path d="M20 7v5h-5M20 12a8 8 0 1 0-2.34 5.66" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                         <button type="button" id="menu-home" title="خانه"><svg viewBox="0 0 24 24" fill="none"><path d="m4 10 8-6 8 6v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1v-9Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button>
                     </div>
                     <button type="button" class="menu-item" role="menuitem" id="menu-new-tab">
                         <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
                         <span>تب جدید</span>
+                    </button>
+                    <button type="button" class="menu-item" role="menuitem" id="menu-bookmark-site" hidden>
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                        <span>افزودن به بوکمارک‌ها</span>
+                    </button>
+                    <button type="button" class="menu-item" role="menuitem" id="menu-pin-site" hidden>
+                        <svg viewBox="0 0 24 24" fill="none"><path d="m15 4 5 5-4.5 4.5.5 4-3.5-3.5-4.5 4.5-1.5-1.5 4.5-4.5L7.5 9l4 .5L15 4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                        <span id="menu-pin-label">پین به صفحهٔ شروع</span>
+                    </button>
+                    <button type="button" class="menu-item" role="menuitem" id="menu-bookmarks">
+                        <svg viewBox="0 0 24 24" fill="none"><path d="m12 3.5 2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6L3.3 9.9l6-.9L12 3.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                        <span>بوکمارک‌ها</span>
+                    </button>
+                    <button type="button" class="menu-item" role="menuitem" id="menu-history">
+                        <svg viewBox="0 0 24 24" fill="none"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v5l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <span>تاریخچه</span>
+                    </button>
+                    <button type="button" class="menu-item" role="menuitem" id="menu-copy-url" hidden>
+                        <svg viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor" stroke-width="1.6"/></svg>
+                        <span>کپی آدرس صفحه</span>
                     </button>
                     <button type="button" class="menu-item" role="menuitemcheckbox" aria-checked="false" id="menu-desktop-site">
                         <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 20h8M12 16v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -174,13 +195,12 @@
             <div id="tg-view-layer" hidden></div>
         </div>
 
-        <!-- Mobile Bottom Thumb Bar -->
         <nav id="mobile-nav-bar" aria-label="ناوبری سریع" hidden>
             <button type="button" id="m-back-btn" aria-label="بازگشت">
-                <svg viewBox="0 0 24 24" fill="none"><path d="M19 12H5m0 0 6-6m-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14m0 0-6-6m6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
             <button type="button" id="m-forward-btn" aria-label="جلو">
-                <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14m0 0-6-6m6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg viewBox="0 0 24 24" fill="none"><path d="M19 12H5m0 0 6-6m-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
             <button type="button" id="m-reload-btn" aria-label="بارگذاری مجدد">
                 <svg viewBox="0 0 24 24" fill="none"><path d="M20 7v5h-5M20 12a8 8 0 1 0-2.34 5.66" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -194,7 +214,6 @@
         </nav>
     </div>
 
-    <!-- Chrome Mobile Tab Grid Switcher -->
     <section id="tab-switcher" dir="rtl" aria-label="مدیریت تب‌ها" hidden>
         <header class="ts-header">
             <span class="ts-title" id="ts-title">۱ تب باز</span>
@@ -207,6 +226,23 @@
         <div class="ts-grid" id="ts-grid"></div>
     </section>
 
+    <section id="library-modal" dir="rtl" aria-label="بوکمارک‌ها و تاریخچه" hidden>
+        <header class="lib-header">
+            <div class="lib-tabs" role="tablist">
+                <button type="button" class="lib-tab active" id="lib-tab-bookmarks" data-lib-tab="bookmarks">بوکمارک‌ها</button>
+                <button type="button" class="lib-tab" id="lib-tab-history" data-lib-tab="history">تاریخچه</button>
+            </div>
+            <button type="button" class="ts-btn" id="lib-close">بستن</button>
+        </header>
+        <div class="lib-toolbar">
+            <input type="search" class="lib-search" id="lib-search" placeholder="جست‌وجو در عنوان یا آدرس...">
+            <button type="button" class="lib-clear-btn" id="lib-clear-history" hidden>پاک کردن تاریخچه</button>
+        </div>
+        <div class="lib-list" id="lib-list"></div>
+    </section>
+
+    <div id="gw-toast" hidden></div>
+
     <dialog id="link-actions" dir="rtl" aria-labelledby="link-actions-title">
         <h2 id="link-actions-title">گزینه‌های لینک</h2>
         <p id="link-actions-host" dir="ltr"></p>
@@ -216,18 +252,51 @@
         </form>
     </dialog>
 
+    <template id="history-copy-template">
+        <button type="button" role="menuitem" id="history-copy">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2"/></svg>
+            کپی آدرس
+        </button>
+    </template>
+    <div id="saved-menu" class="saved-item-menu" dir="rtl" role="menu" hidden>
+        <button type="button" role="menuitem" id="saved-edit">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 12-12 4 4-12 12H4zM14 6l4 4"/></svg>
+            تغییر نام
+        </button>
+        <button type="button" role="menuitem" class="saved-item-delete">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>
+            حذف
+        </button>
+    </div>
+    <dialog id="saved-rename-dialog" class="saved-rename-dialog" dir="rtl" aria-labelledby="saved-rename-title">
+        <form id="saved-rename-form">
+            <h2 id="saved-rename-title">تغییر نام</h2>
+            <p id="saved-host" dir="ltr"></p>
+            <label for="saved-rename-input">نام جدید</label>
+            <input id="saved-rename-input" dir="auto" type="text" maxlength="80" autocomplete="off" required>
+            <div class="saved-rename-actions">
+                <button type="button" class="saved-rename-cancel" id="saved-rename-cancel">انصراف</button>
+                <button type="submit" class="saved-rename-save">ذخیره</button>
+            </div>
+        </form>
+    </dialog>
+
     <script type="module">
         import { syncBrowserViewport } from '/__static/js/browser-viewport.js?v=ios-screen-bottom';
 
         const browserHomePath = '/__browser-home';
         const TELEGRAM_APP_URL = '/__tg';
-        const RECENTS_KEY = 'gw_session_recents_v1';
+        const SEARCH_ENGINE = 'https://duckduckgo.com/?q=';
+        const PINS_KEY = 'gw_pins_v1';
+        const BOOKMARKS_KEY = 'gw_bookmarks_v1';
+        const HISTORY_KEY = 'gw_history_v1';
 
         const metaThemeColor = document.getElementById('meta-theme-color');
         const darkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
         const input = document.getElementById('engine-input');
         const omniboxClear = document.getElementById('omnibox-clear-btn');
+        const omniboxStar = document.getElementById('omnibox-star-btn');
         const omniboxSecIcon = document.getElementById('omnibox-sec-icon');
         const engineBar = document.getElementById('__engine_bar__');
         const mobileNavBar = document.getElementById('mobile-nav-bar');
@@ -235,21 +304,40 @@
         const browserHome = document.getElementById('gateway-home');
         const searchForm = document.getElementById('gateway-search');
         const searchInput = searchForm.elements.namedItem('query');
+        const pinsGrid = document.getElementById('gateway-pins');
+        const pinsEmpty = document.getElementById('gateway-pins-empty');
         const tabsContainer = document.getElementById('tabs');
         const tabCountBtn = document.getElementById('tab-count-btn');
         const tabCountLabel = document.getElementById('tab-count-label');
         const tabSwitcher = document.getElementById('tab-switcher');
         const tsGrid = document.getElementById('ts-grid');
         const tsTitle = document.getElementById('ts-title');
+        const libraryModal = document.getElementById('library-modal');
+        const libList = document.getElementById('lib-list');
+        const libSearch = document.getElementById('lib-search');
+        const libClearHistoryBtn = document.getElementById('lib-clear-history');
+        const toastEl = document.getElementById('gw-toast');
         const views = document.getElementById('views');
         const localError = document.getElementById('local-error');
         const loadFeedback = document.getElementById('load-feedback');
         const loadMessage = document.getElementById('load-message');
         const linkActions = document.getElementById('link-actions');
         const linkActionsHost = document.getElementById('link-actions-host');
+        const savedRenameDialog = document.getElementById('saved-rename-dialog');
+        const savedRenameForm = document.getElementById('saved-rename-form');
+        const savedRenameInput = document.getElementById('saved-rename-input');
+        let pendingSavedRename = null;
+        const savedMenu = document.getElementById('saved-menu');
+        const editAction = document.getElementById('saved-edit');
+        const copyAction = document.getElementById('history-copy-template').content.firstElementChild;
+        let savedTarget = null;
 
         const moreMenuBtn = document.getElementById('more-menu-button');
         const moreMenu = document.getElementById('more-menu');
+        const menuPinSite = document.getElementById('menu-pin-site');
+        const menuBookmarkSite = document.getElementById('menu-bookmark-site');
+        const menuPinLabel = document.getElementById('menu-pin-label');
+        const menuCopyUrl = document.getElementById('menu-copy-url');
         const menuOpenTg = document.getElementById('menu-open-tg');
         const menuOpenTgLabel = document.getElementById('menu-open-tg-label');
         const menuReloadTg = document.getElementById('menu-reload-tg');
@@ -258,8 +346,6 @@
         const menuClearData = document.getElementById('menu-clear-data');
         const menuLockCover = document.getElementById('menu-lock-cover');
         const tgViewLayer = document.getElementById('tg-view-layer');
-        const recentsBox = document.getElementById('gateway-recents');
-        const recentsList = document.getElementById('gateway-recents-list');
 
         const tabs = [];
         let activeTab;
@@ -267,10 +353,351 @@
         let isTgActive = false;
         let isStealthLocked = true;
         let isDesktopMode = false;
-        let currentSearchEngine = localStorage.getItem('gw_search_engine') || 'https://duckduckgo.com/?q=';
+        let activeLibraryTab = 'bookmarks';
+        let toastTimer = null;
 
         const SEC_LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2.2" stroke="currentColor" stroke-width="1.7"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
         const SEC_SEARCH_SVG = '<svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+        const STAR_OUTLINE_SVG = '<svg viewBox="0 0 24 24" fill="none"><path d="m12 3.5 2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6L3.3 9.9l6-.9L12 3.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+        const STAR_FILLED_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 3.5 2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6L3.3 9.9l6-.9L12 3.5Z"/></svg>';
+
+        function showToast(msg) {
+            toastEl.textContent = msg;
+            toastEl.hidden = false;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { toastEl.hidden = true; }, 1900);
+        }
+
+        function readJsonStore(key) {
+            try {
+                const raw = localStorage.getItem(key);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch { return []; }
+        }
+        function writeJsonStore(key, list) {
+            try { localStorage.setItem(key, JSON.stringify(list)); } catch {}
+        }
+
+        function getHost(urlStr) {
+            try { return new URL(urlStr).hostname.replace(/^www\./, ''); } catch { return urlStr; }
+        }
+
+        // ---- Per-Device Pinned Sites ----
+        function getPins() { return readJsonStore(PINS_KEY); }
+        function isPinned(urlStr) {
+            if (!urlStr) return false;
+            return getPins().some((p) => p.url === urlStr);
+        }
+        function togglePin(urlStr, title) {
+            if (!urlStr) return;
+            let pins = getPins();
+            if (pins.some((p) => p.url === urlStr)) {
+                pins = pins.filter((p) => p.url !== urlStr);
+                showToast('از سایت‌های پین‌شده حذف شد');
+            } else {
+                const host = getHost(urlStr);
+                pins.unshift({ url: urlStr, title: (title || host).slice(0, 40), host });
+                pins = pins.slice(0, 16);
+                showToast('به صفحهٔ شروع پین شد');
+            }
+            writeJsonStore(PINS_KEY, pins);
+            renderPins();
+            syncPageActions();
+        }
+        function renderPins() {
+            const pins = getPins();
+            pinsGrid.innerHTML = '';
+            pinsGrid.hidden = pins.length === 0;
+            pinsEmpty.hidden = pins.length > 0;
+            for (const pin of pins) {
+                const tile = document.createElement('div');
+                tile.className = 'pin-tile';
+                tile.role = 'button';
+                tile.tabIndex = 0;
+
+                const icon = document.createElement('span');
+                icon.className = 'pin-icon';
+                icon.textContent = (pin.host?.[0] || 'W').toUpperCase();
+
+                const lbl = document.createElement('span');
+                lbl.className = 'pin-title';
+                lbl.textContent = pin.title || pin.host;
+
+                tile.append(createSavedItemActions('pin', pin), icon, lbl);
+                tile.addEventListener('click', () => navigateTo(pin.url));
+                tile.addEventListener('keydown', (e) => {
+                    if (e.target.closest('button')) return;
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigateTo(pin.url); }
+                });
+                pinsGrid.appendChild(tile);
+            }
+        }
+        renderPins();
+
+        function closeSavedItemMenus() {
+            if (!savedTarget) return;
+            savedTarget.trigger.setAttribute('aria-expanded', 'false');
+            savedMenu.hidden = true;
+            savedTarget = null;
+        }
+
+        function openSavedRename(kind, item) {
+            pendingSavedRename = { kind, url: item.url };
+            document.getElementById('saved-host').textContent = item.host;
+            savedRenameInput.value = item.title || item.host || '';
+            savedRenameInput.maxLength = kind === 'pin' ? 40 : 80;
+            document.getElementById('saved-rename-title').textContent = kind === 'pin' ? 'تغییر نام پین' : 'تغییر نام بوکمارک';
+            savedRenameDialog.showModal();
+            requestAnimationFrame(() => {
+                savedRenameInput.focus();
+                savedRenameInput.select();
+            });
+        }
+
+        function deleteSavedItem(kind, item) {
+            if (kind === 'history') {
+                writeJsonStore(HISTORY_KEY, getHistory().filter((entry) => entry.url !== item.url));
+                renderLibrary();
+                showToast('از تاریخچه حذف شد');
+                return;
+            }
+            if (kind === 'pin') {
+                writeJsonStore(PINS_KEY, getPins().filter((saved) => saved.url !== item.url));
+                renderPins();
+                syncPageActions();
+                showToast('پین حذف شد');
+                return;
+            }
+            writeJsonStore(BOOKMARKS_KEY, getBookmarks().filter((saved) => saved.url !== item.url));
+            syncPageActions();
+            if (activeLibraryTab === 'bookmarks' && !libraryModal.hidden) renderLibrary();
+            showToast('بوکمارک حذف شد');
+        }
+
+        function createSavedItemActions(kind, item) {
+            const actions = document.createElement('div');
+            actions.className = 'saved-item-actions';
+
+            const trigger = document.createElement('button');
+            trigger.type = 'button';
+            trigger.className = 'saved-item-menu-trigger';
+            trigger.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+            trigger.setAttribute('aria-controls', 'saved-menu');
+            trigger.title = 'گزینه‌های بیشتر';
+            trigger.setAttribute('aria-label', `گزینه‌های ${item.title || item.host}`);
+            trigger.setAttribute('aria-haspopup', 'menu');
+            trigger.setAttribute('aria-expanded', 'false');
+
+            trigger.addEventListener('click', (event) => {
+                event.stopPropagation();
+                const wasOpen = savedTarget?.trigger === trigger;
+                closeSavedItemMenus();
+                if (wasOpen) return;
+                savedTarget = { trigger, kind, item };
+                const action = kind === 'history' ? copyAction : editAction;
+                if (savedMenu.firstElementChild !== action) savedMenu.firstElementChild.replaceWith(action);
+                trigger.setAttribute('aria-expanded', 'true');
+                savedMenu.hidden = false;
+                const rect = trigger.getBoundingClientRect();
+                const { offsetWidth: width, offsetHeight: height } = savedMenu;
+                const top = rect.bottom + height + 12 <= innerHeight ? rect.bottom + 4 : rect.top - height - 4;
+                savedMenu.style.top = Math.max(8, top) + 'px';
+                savedMenu.style.left = Math.max(8, Math.min(innerWidth - width - 8, rect.left)) + 'px';
+                savedMenu.firstElementChild.focus({ preventScroll: true });
+            });
+            actions.append(trigger);
+            return actions;
+        }
+
+        savedMenu.addEventListener('click', (event) => {
+            const button = event.target.closest('button');
+            if (!button || !savedTarget) return;
+            const { trigger, kind, item } = savedTarget;
+            closeSavedItemMenus();
+            trigger.focus({ preventScroll: true });
+            if (button === copyAction) copyAddress(item.url);
+            else if (button === editAction) openSavedRename(kind, item);
+            else if (button.classList.contains('saved-item-delete')) deleteSavedItem(kind, item);
+        });
+        savedMenu.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                const { firstElementChild, lastElementChild } = savedMenu;
+                (event.target === firstElementChild ? lastElementChild : firstElementChild).focus();
+            }
+        });
+        document.addEventListener('click', closeSavedItemMenus);
+        document.addEventListener('scroll', closeSavedItemMenus, true);
+        window.addEventListener('resize', closeSavedItemMenus);
+        document.addEventListener('focusin', (event) => {
+            if (savedTarget && !savedMenu.contains(event.target) && event.target !== savedTarget.trigger) closeSavedItemMenus();
+        });
+
+        savedRenameForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const title = savedRenameInput.value.trim();
+            if (!title || !pendingSavedRename) {
+                savedRenameInput.focus();
+                return;
+            }
+            const { kind, url } = pendingSavedRename;
+            const key = kind === 'pin' ? PINS_KEY : BOOKMARKS_KEY;
+            const list = kind === 'pin' ? getPins() : getBookmarks();
+            writeJsonStore(key, list.map((item) => item.url === url ? { ...item, title } : item));
+            savedRenameDialog.close();
+            pendingSavedRename = null;
+            if (kind === 'pin') renderPins();
+            else if (activeLibraryTab === 'bookmarks') renderLibrary();
+            syncPageActions();
+            showToast(kind === 'pin' ? 'نام پین تغییر کرد' : 'نام بوکمارک تغییر کرد');
+        });
+        document.getElementById('saved-rename-cancel').addEventListener('click', () => savedRenameDialog.close());
+        savedRenameDialog.addEventListener('close', () => { pendingSavedRename = null; });
+
+        // ---- Per-Device Bookmarks ----
+        function getBookmarks() { return readJsonStore(BOOKMARKS_KEY); }
+        function isBookmarked(urlStr) {
+            if (!urlStr) return false;
+            return getBookmarks().some((b) => b.url === urlStr);
+        }
+        function toggleBookmark(urlStr, title) {
+            if (!urlStr) return;
+            let list = getBookmarks();
+            if (list.some((b) => b.url === urlStr)) {
+                list = list.filter((b) => b.url !== urlStr);
+                showToast('از بوکمارک‌ها حذف شد');
+            } else {
+                const host = getHost(urlStr);
+                list.unshift({ url: urlStr, title: (title || host).slice(0, 80), host, savedAt: Date.now() });
+                list = list.slice(0, 120);
+                showToast('به بوکمارک‌ها اضافه شد');
+            }
+            writeJsonStore(BOOKMARKS_KEY, list);
+            syncPageActions();
+            if (!libraryModal.hidden && activeLibraryTab === 'bookmarks') renderLibrary();
+        }
+
+        // ---- Per-Device History ----
+        function getHistory() { return readJsonStore(HISTORY_KEY); }
+        function recordHistory(urlStr, title) {
+            if (!urlStr) return;
+            const host = getHost(urlStr);
+            const list = getHistory();
+            // Avoid consecutive duplicate entries for same URL
+            if (list[0] && list[0].url === urlStr) {
+                if (title && list[0].title !== title) {
+                    list[0].title = title.slice(0, 80);
+                    writeJsonStore(HISTORY_KEY, list);
+                }
+                return;
+            }
+            const next = [
+                { url: urlStr, title: (title || host).slice(0, 80), host, visitedAt: Date.now() },
+                ...list.filter((x) => x.url !== urlStr),
+            ].slice(0, 250);
+            writeJsonStore(HISTORY_KEY, next);
+        }
+
+        function formatTimeShort(ts) {
+            try {
+                return new Intl.DateTimeFormat('fa-IR', { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' }).format(ts);
+            } catch { return ''; }
+        }
+
+        function openLibrary(tabName = 'bookmarks') {
+            activeLibraryTab = tabName;
+            libraryModal.querySelectorAll('[data-lib-tab]').forEach((b) => {
+                b.classList.toggle('active', b.dataset.libTab === tabName);
+            });
+            libClearHistoryBtn.hidden = tabName !== 'history';
+            libSearch.value = '';
+            renderLibrary();
+            libraryModal.hidden = false;
+        }
+        function closeLibrary() { libraryModal.hidden = true; }
+
+        function renderLibrary() {
+            const q = libSearch.value.trim().toLowerCase();
+            const isHist = activeLibraryTab === 'history';
+            const items = (isHist ? getHistory() : getBookmarks()).filter((it) =>
+                !q || it.title.toLowerCase().includes(q) || it.url.toLowerCase().includes(q)
+            );
+            libList.innerHTML = '';
+            if (!items.length) {
+                const empty = document.createElement('div');
+                empty.className = 'lib-empty';
+                empty.textContent = isHist ? 'تاریخچه‌ای ثبت نشده است.' : 'بوکمارکی ذخیره نشده است.';
+                libList.appendChild(empty);
+                return;
+            }
+            for (const item of items) {
+                const row = document.createElement('div');
+                row.className = 'lib-row';
+
+                const icon = document.createElement('span');
+                icon.className = 'lib-icon';
+                icon.textContent = (item.host?.[0] || 'W').toUpperCase();
+
+                const info = document.createElement('div');
+                info.className = 'lib-info';
+                const ttl = document.createElement('span');
+                ttl.className = 'lib-title';
+                ttl.textContent = item.title || item.host;
+                const sub = document.createElement('span');
+                sub.className = 'lib-sub';
+                const timeStr = isHist && item.visitedAt ? ` · ${formatTimeShort(item.visitedAt)}` : '';
+                sub.textContent = item.host + timeStr;
+                info.append(ttl, sub);
+
+                row.append(icon, info, createSavedItemActions(isHist ? 'history' : 'bookmark', item));
+                row.addEventListener('click', () => {
+                    closeLibrary();
+                    navigateTo(item.url);
+                });
+                libList.appendChild(row);
+            }
+        }
+
+        libraryModal.querySelectorAll('[data-lib-tab]').forEach((b) => {
+            b.addEventListener('click', () => openLibrary(b.dataset.libTab));
+        });
+        document.getElementById('lib-close').addEventListener('click', closeLibrary);
+        libSearch.addEventListener('input', renderLibrary);
+        libClearHistoryBtn.addEventListener('click', () => {
+            writeJsonStore(HISTORY_KEY, []);
+            renderLibrary();
+            showToast('تاریخچه پاک شد');
+        });
+
+        function syncPageActions() {
+            const url = activeTab?.url || '';
+            const onSite = Boolean(url) && !isTgActive;
+            omniboxStar.hidden = !onSite;
+            menuBookmarkSite.hidden = !onSite;
+            menuPinSite.hidden = !onSite;
+            menuCopyUrl.hidden = !onSite;
+            if (onSite) {
+                const starred = isBookmarked(url);
+                const label = starred ? 'حذف از بوکمارک‌ها' : 'افزودن به بوکمارک‌ها';
+                menuBookmarkSite.querySelector('span').textContent = label;
+                menuBookmarkSite.querySelector('svg').setAttribute('fill', starred ? 'currentColor' : 'none');
+                omniboxStar.title = label;
+                omniboxStar.setAttribute('aria-label', label);
+                omniboxStar.classList.toggle('active', starred);
+                omniboxStar.innerHTML = starred ? STAR_FILLED_SVG : STAR_OUTLINE_SVG;
+                menuPinLabel.textContent = isPinned(url) ? 'حذف از پین‌های شروع' : 'پین به صفحهٔ شروع';
+            }
+        }
+
+        function toggleCurrentBookmark() {
+            if (activeTab?.url && !isTgActive) toggleBookmark(activeTab.url, activeTab.title);
+        }
+        omniboxStar.addEventListener('click', toggleCurrentBookmark);
+        menuBookmarkSite.addEventListener('click', () => {
+            setMenuOpen(false);
+            toggleCurrentBookmark();
+        });
 
         function syncSystemStatusBar() {
             const topHex = darkMediaQuery.matches
@@ -283,53 +710,6 @@
         darkMediaQuery.addEventListener('change', syncSystemStatusBar);
         syncSystemStatusBar();
 
-        // Sync search engine selector chips
-        document.querySelectorAll('#gateway-engines .engine-chip').forEach((chip) => {
-            chip.classList.toggle('active', chip.dataset.engine === currentSearchEngine);
-            chip.addEventListener('click', () => {
-                currentSearchEngine = chip.dataset.engine;
-                try { localStorage.setItem('gw_search_engine', currentSearchEngine); } catch {}
-                document.querySelectorAll('#gateway-engines .engine-chip').forEach((c) => {
-                    c.classList.toggle('active', c === chip);
-                });
-            });
-        });
-
-        // Session recents (wiped on stealth lock)
-        function loadRecents() {
-            try { return JSON.parse(sessionStorage.getItem(RECENTS_KEY) || '[]'); } catch { return []; }
-        }
-        function addRecent(urlStr) {
-            try {
-                const u = new URL(urlStr);
-                if (!u.hostname) return;
-                const list = loadRecents().filter((x) => x.url !== urlStr);
-                list.unshift({ url: urlStr, host: u.hostname.replace(/^www\./, '') });
-                sessionStorage.setItem(RECENTS_KEY, JSON.stringify(list.slice(0, 6)));
-                renderRecents();
-            } catch {}
-        }
-        function renderRecents() {
-            const list = loadRecents();
-            recentsList.innerHTML = '';
-            recentsBox.hidden = list.length === 0;
-            for (const item of list) {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'recent-pill';
-                btn.textContent = item.host;
-                btn.title = item.url;
-                btn.addEventListener('click', () => navigateTo(item.url));
-                recentsList.appendChild(btn);
-            }
-        }
-        document.getElementById('gateway-clear-recents')?.addEventListener('click', () => {
-            try { sessionStorage.removeItem(RECENTS_KEY); } catch {}
-            renderRecents();
-        });
-        renderRecents();
-
-        // Viewport layout sync (stealth calculator vs browser shell)
         function clearCalculatorViewport(view) {
             view.style.removeProperty('top');
             view.style.removeProperty('bottom');
@@ -403,19 +783,7 @@
         document.addEventListener('focusin', settleViewportLayout);
         document.addEventListener('focusout', settleViewportLayout);
 
-        const loadMessages = {
-            idle: '',
-            loading: 'در حال بارگذاری…',
-            slow: 'در حال بارگذاری…',
-            done: '',
-            error: 'بارگذاری با خطا روبه‌رو شد.'
-        };
-        const gatewayUnavailable = {
-            title: 'ارتباط با Gateway برقرار نشد',
-            description: 'درخواست به Gateway نرسید یا پاسخ قابل‌خواندن برنگرداند.',
-            hint: 'اتصال اینترنت را بررسی کن و دوباره تلاش کن.',
-            code: 'GATEWAY_UNAVAILABLE'
-        };
+        const loadMessages = { idle: '', loading: 'در حال بارگذاری…', slow: 'در حال بارگذاری…', done: '', error: 'بارگذاری با خطا روبه‌رو شد.' };
         const frameUnavailable = {
             title: 'صفحه در Gateway نمایش داده نشد',
             description: 'مرورگر نتوانست صفحه را در این تب بارگذاری کند.',
@@ -472,6 +840,7 @@
             if (activeTab && !activeTab.url) {
                 activeTab.view.src = browserHomePath;
             }
+            renderPins();
             syncViewportLayout();
             syncBar();
         }
@@ -479,8 +848,8 @@
         function panicLockToCover() {
             setMenuOpen(false);
             setTabSwitcherOpen(false);
+            closeLibrary();
             if (isTgActive) setTelegramVisible(false);
-            try { sessionStorage.removeItem(RECENTS_KEY); } catch {}
             document.cookie = '__gw_ua=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/';
             isDesktopMode = false;
             syncDesktopToggle();
@@ -516,6 +885,7 @@
         });
 
         function setMenuOpen(open) {
+            if (open) syncPageActions();
             moreMenu.hidden = !open;
             moreMenuBtn.setAttribute('aria-expanded', String(open));
         }
@@ -539,10 +909,8 @@
                 let host = 'صفحهٔ شروع';
                 let initial = 'G';
                 if (tab.url) {
-                    try {
-                        host = new URL(tab.url).hostname.replace(/^www\./, '');
-                        initial = host[0] || 'W';
-                    } catch { host = tab.url; }
+                    host = getHost(tab.url);
+                    initial = host[0] || 'W';
                 }
 
                 const head = document.createElement('div');
@@ -627,6 +995,30 @@
         menuReloadTg.addEventListener('click', () => reloadTelegramApp());
         menuLockCover.addEventListener('click', () => panicLockToCover());
         document.getElementById('menu-new-tab').addEventListener('click', () => { setMenuOpen(false); createTab(); });
+        menuPinSite.addEventListener('click', () => {
+            setMenuOpen(false);
+            if (activeTab?.url) togglePin(activeTab.url, activeTab.title);
+        });
+        document.getElementById('menu-bookmarks').addEventListener('click', () => {
+            setMenuOpen(false);
+            openLibrary('bookmarks');
+        });
+        document.getElementById('menu-history').addEventListener('click', () => {
+            setMenuOpen(false);
+            openLibrary('history');
+        });
+        menuCopyUrl.addEventListener('click', () => {
+            setMenuOpen(false);
+            if (activeTab?.url) copyAddress(activeTab.url);
+        });
+        async function copyAddress(url) {
+            try {
+                await navigator.clipboard.writeText(url);
+                showToast('آدرس کپی شد');
+            } catch {
+                showToast('کپی نشد');
+            }
+        }
         menuDesktopSite.addEventListener('click', () => {
             isDesktopMode = !isDesktopMode;
             document.cookie = `__gw_ua=${isDesktopMode ? 'desktop' : 'mobile'}; path=/; SameSite=Lax`;
@@ -634,13 +1026,12 @@
             setMenuOpen(false);
             if (activeTab?.url) navigateTo(activeTab.url, activeTab);
         });
-        menuClearData.addEventListener('click', async () => {
+        menuClearData.addEventListener('click', () => {
             setMenuOpen(false);
-            try { sessionStorage.removeItem(RECENTS_KEY); } catch {}
-            renderRecents();
             clearGatewayCookies();
             while (tabs.length > 1) closeTab(tabs[tabs.length - 1]);
             navigateTo('MAIN');
+            showToast('کوکی‌ها و تب‌ها پاک‌سازی شدند');
         });
         document.getElementById('menu-back').addEventListener('click', () => { setMenuOpen(false); goBack(); });
         document.getElementById('menu-forward').addEventListener('click', () => { setMenuOpen(false); goForward(); });
@@ -719,6 +1110,7 @@
                 omniboxClear.hidden = true;
             }
             omniboxSecIcon.innerHTML = url ? SEC_LOCK_SVG : SEC_SEARCH_SVG;
+            syncPageActions();
         }
 
         input.addEventListener('focus', () => {
@@ -786,12 +1178,8 @@
                 tab.badge.textContent = 'G';
                 return;
             }
-            try {
-                const host = new URL(tab.url).hostname.replace(/^www\./, '');
-                tab.badge.textContent = (host[0] || 'W').toUpperCase();
-            } catch {
-                tab.badge.textContent = 'W';
-            }
+            const host = getHost(tab.url);
+            tab.badge.textContent = (host[0] || 'W').toUpperCase();
         }
 
         function updateEngineBar(tab) {
@@ -815,9 +1203,9 @@
                     tab.label.textContent = tab.title;
                     tab.issue = null;
                     updateTabBadge(tab);
-                    addRecent(tab.url);
                     const errorCode = doc?.querySelector('meta[name="gateway-error"]')?.content;
                     const upstreamStatus = tab.view.contentWindow.performance.getEntriesByType('navigation')[0]?.responseStatus;
+                    if (!errorCode) recordHistory(tab.url, tab.title);
                     if (errorCode) {
                         doc.querySelector('[data-gateway-retry]')?.addEventListener('click', (event) => {
                             event.preventDefault();
@@ -936,7 +1324,7 @@
                 if (/^[a-z0-9-]+(\.[a-z0-9-]+)+([/:?#].*)?$/i.test(candidate) && !/\s/.test(candidate)) {
                     candidate = 'https://' + candidate;
                 } else {
-                    candidate = currentSearchEngine + encodeURIComponent(candidate);
+                    candidate = SEARCH_ENGINE + encodeURIComponent(candidate);
                 }
             }
             const parsed = new URL(candidate);
@@ -974,7 +1362,7 @@
 
             tab.url = resolved.displayUrl || target;
             updateTabBadge(tab);
-            const load = startLoad(tab, 'page', tab.view.contentDocument);
+            startLoad(tab, 'page', tab.view.contentDocument);
             tab.label.textContent = tab.url;
             if (tab === activeTab) syncBar();
 
@@ -1048,10 +1436,6 @@
             searchInput.blur();
             navigateTo(target);
         });
-        browserHome.addEventListener('click', (event) => {
-            const shortcut = event.target.closest('button[data-target]');
-            if (shortcut) navigateTo(shortcut.dataset.target);
-        });
         document.getElementById('new-tab-button').addEventListener('click', () => createTab());
         localError.querySelector('[data-gateway-retry]').addEventListener('click', (event) => {
             event.preventDefault();
@@ -1067,7 +1451,15 @@
         });
 
         function handleShortcut(e) {
+            if (savedRenameDialog.open) return;
+            if (savedTarget && e.key === 'Escape') {
+                e.preventDefault();
+                savedTarget.trigger.focus({ preventScroll: true });
+                closeSavedItemMenus();
+                return;
+            }
             if (e.key === 'Escape' && !isStealthLocked) {
+                if (!libraryModal.hidden) { closeLibrary(); return; }
                 if (!tabSwitcher.hidden) { setTabSwitcherOpen(false); return; }
                 e.preventDefault();
                 panicLockToCover();
@@ -1077,6 +1469,8 @@
             if (e.key.toLowerCase() === 't') { e.preventDefault(); createTab(); }
             else if (e.key.toLowerCase() === 'w') { e.preventDefault(); closeTab(activeTab); }
             else if (e.key.toLowerCase() === 'l') { e.preventDefault(); input.focus(); }
+            else if (e.key.toLowerCase() === 'h') { e.preventDefault(); openLibrary('history'); }
+            else if (e.key.toLowerCase() === 'd') { e.preventDefault(); toggleCurrentBookmark(); }
             else if (e.key === 'Tab') {
                 e.preventDefault();
                 const i = tabs.indexOf(activeTab);
@@ -1085,7 +1479,6 @@
         }
         window.addEventListener('keydown', handleShortcut);
 
-        // Top-level history back shield for iOS PWA / Telegram
         (function installShellHistoryGuard() {
             try {
                 if (!history.state || !history.state.__gwShellBase) {
@@ -1183,6 +1576,7 @@
                 tab.url = unwrapTarget(e.data.target);
                 updateTabBadge(tab);
                 tab.label.textContent = tab.url;
+                recordHistory(tab.url, tab.title);
                 if (tab === activeTab) syncBar();
             } else if (e.data.type === 'ENGINE_NAV') {
                 navigateTo(e.data.target, tab);
